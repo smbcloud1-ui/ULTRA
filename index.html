@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>The Garage Shop</title>
+<link rel="stylesheet" href="./styles.css?v=17">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#14536E">
+</head>
+<body>
+
+<div id="gate">
+  <div class="gatebox">
+    <h1 id="gate_shop">The Garage Shop</h1>
+    <p class="muted">Sign in to continue</p>
+    <label>User</label>
+    <select id="gate_role"></select>
+    <label style="margin-top:10px">PIN</label>
+    <input id="gate_pin" type="password" inputmode="numeric" placeholder="&#8226;&#8226;&#8226;&#8226;">
+    <button class="btn pri" id="gate_go" style="margin-top:12px;width:100%">Sign in</button>
+    <p class="msg" id="gate_msg"></p>
+    <p class="msg" id="gate_err"></p>
+  </div>
+</div>
+
+<div class="app">
+  <nav class="navrail">
+    <div class="nbrand">
+      <span class="nlogo">GS</span>
+      <span class="nname" id="brand">THE GARAGE SHOP</span>
+    </div>
+    <div class="nsec">TILL</div>
+    <button class="tab on" data-v="pos"><span class="tico">&#128179;</span>POS</button>
+    <button class="tab" data-v="quo"><span class="tico">&#128209;</span>QUOTATIONS</button>
+    <button class="tab" data-v="cred"><span class="tico">&#8630;</span>CREDIT RETURNS</button>
+    <button class="tab" data-v="job"><span class="tico">&#128736;</span>JOB CARDS</button>
+    <div class="nsec">RECORDS</div>
+    <button class="tab" data-v="inv"><span class="tico">&#128230;</span>INVENTORY</button>
+    <button class="tab" data-v="cus"><span class="tico">&#128100;</span>CUSTOMERS</button>
+    <button class="tab" data-v="cat"><span class="tico">&#127991;</span>CATEGORIES</button>
+    <div class="nsec">OFFICE</div>
+    <button class="tab" data-v="rep"><span class="tico">&#128202;</span>REPORTS</button>
+    <button class="tab" data-v="set"><span class="tico">&#9881;</span>SETTINGS</button>
+    <div class="nspacer"></div>
+    <div class="nfoot">
+      <span class="cloudlight off" id="cloudlight" title="Cloud status">CLOUD OFF</span>
+      <span class="who" id="whoami"></span>
+      <button class="tab out" id="signout"><span class="tico">&#9099;</span>SIGN OUT</button>
+      <span class="ver" id="ver">v17</span>
+    </div>
+  </nav>
+
+  <main class="stage">
+  <!-- ================= POS ================= -->
+  <section id="pos" class="view on">
+    <div class="cohdr" id="cohdr">
+      <div class="cotxt">
+        <div class="coname" id="co_top"></div>
+        <div class="codet" id="co_top2"></div>
+      </div>
+      <div class="cometa">
+        <span class="tillbadge" id="tillbadge">COUNTER</span>
+        <span class="hint" id="modehint"></span>
+      </div>
+    </div>
+    <select id="mode" hidden>
+      <option value="counter">Counter</option>
+      <option value="workshop">Workshop</option>
+    </select>
+
+    <div id="wsnote" class="wsnote" hidden>
+      <b>Workshop till.</b> Put the job card number in the box on the right, then add labour
+      codes (LAB01, LAB03&hellip;) and parts on the same document. Saving it closes off the card.
+    </div>
+
+    <div class="posgrid" id="posgrid">
+      <!-- ---- invoice document ---- -->
+      <div class="doc">
+        <div class="doctitle" id="doctitle">INVOICE</div>
+        <div id="lockbar" class="lockbar" hidden></div>
+        <div id="notice" class="notice" hidden>
+          <div class="nrow"><span class="nico" id="n_ico">!</span>
+          <div class="ntxt" id="n_txt"></div></div>
+          <div class="nbtns" id="n_btns"></div>
+        </div>
+
+        <div class="dochead">
+          <div class="parties">
+            <div class="box" id="cobox">
+              <div class="co_name" id="co_name"></div>
+              <div class="co_addr" id="co_addr"></div>
+              <div class="co_extra" id="co_extra"></div>
+            </div>
+            <div class="box cusbox">
+              <div class="row">
+                <label for="i_cusfind">CUSTOMER</label>
+                <input id="i_cusfind" class="growable" placeholder="type to search&hellip;" autocomplete="off">
+                <button class="mini" id="i_newcust" title="Add a new customer (Alt+N)">+</button>
+              </div>
+              <select id="i_cust" size="1"></select>
+              <div class="cushits" id="cushits" hidden></div>
+              <div class="cusinfo" id="cusinfo"></div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="mrow"><span>Document:</span>
+              <select id="i_doc">
+                <option value="INVOICE">INVOICE</option>
+                <option value="QUOTATION">QUOTATION</option>
+                <option value="JOB CARD">JOB CARD (workshop)</option>
+                <option value="CREDIT RETURN">CREDIT RETURN</option>
+              </select>
+            </div>
+            <div class="mrow"><span id="i_nolbl">Invoice #:</span><b id="i_no">&mdash;</b></div>
+            <div class="mrow"><span id="i_datelbl">Invoice Date:</span><input type="date" id="i_date"></div>
+            <div class="mrow"><span>TRTYPE:</span>
+              <select id="i_pay"><option>CASH</option><option>CARD</option><option>TRANSFER</option><option>ACCOUNT</option></select>
+            </div>
+            <div class="mrow"><span>Status:</span><b id="i_status">New</b></div>
+            <div class="mrow"><span>Job Card #:</span>
+              <span class="jobcell">
+                <input id="i_job" maxlength="8" placeholder="none" autocomplete="off">
+                <button class="mini" id="i_jobnew" title="Use the next free job card number">+</button>
+              </span></div>
+          </div>
+        </div>
+
+        <div class="linesscroll" id="linesscroll">
+        <table class="lines">
+          <colgroup>
+            <col class="lc_code"><col class="lc_desc"><col class="lc_qty"><col class="lc_pr">
+            <col class="lc_vat"><col class="lc_vamt"><col class="lc_tot"><col class="lc_x">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="c_code">CODE</th>
+              <th class="c_desc">DESCRIPTION</th>
+              <th class="c_qty n">QTY</th>
+              <th class="c_pr n">PRICE</th>
+              <th class="c_vat c">VAT</th>
+              <th class="c_vamt n">VAT AMT</th>
+              <th class="c_tot n">TOTAL</th>
+              <th class="c_x"></th>
+            </tr>
+          </thead>
+          <tbody id="linebody"></tbody>
+        </table>
+        </div>
+
+        <div class="toastwrap"><div id="toast" class="toast" hidden></div></div>
+
+        <div class="docfoot">
+          <div class="footleft">
+            <div class="msgbox" id="msgbox" hidden><span class="mbtxt" id="msgtxt"></span></div>
+            <div class="thanks" id="thanks"></div>
+          </div>
+          <table class="totals">
+            <tr><td>Subtotal</td><td class="n" id="t_sub">0.00</td></tr>
+            <tr id="taxrow"><td id="t_taxlbl">VAT</td><td class="n" id="t_tax">0.00</td></tr>
+            <tr class="big"><td>Total</td><td class="n" id="t_tot">0.00</td></tr>
+            <tr><td id="t_paidlbl">PAID</td><td class="n"><input id="t_paid" type="text" inputmode="decimal" value="0.00"></td></tr>
+            <tr class="bal"><td id="t_ballbl">Change</td><td class="n" id="t_bal">0.00</td></tr>
+          </table>
+        </div>
+        <div class="actstrip">
+          <label class="chk"><input type="checkbox" id="i_a4"> A4 sheet instead of slip</label>
+          <div class="actbtns">
+            <button class="btn sec" id="i_conv" hidden>&#10142;&nbsp; Convert to Invoice</button>
+            <button class="btn pri" id="i_print">&#128424;&nbsp; Print Invoice</button>
+            <button class="btn pri big" id="i_save">&#10004;&nbsp; CHECKOUT</button>
+            <button class="btn pri big" id="i_saveprint">&#10004;&#128424;&nbsp; PRINT &amp; CHECKOUT</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="docbar">
+        <div class="dbleft">
+          <button class="btn big warn" id="i_clear">&#8635;&nbsp; CLEAR</button>
+          <button class="btn big dgr adminonly" id="i_del">&#128465;&nbsp; DELETE</button>
+        </div>
+        <div class="dbright">
+          <button class="btn big" id="i_prev" title="Previous document">&#11013;</button>
+          <button class="btn big" id="i_next" title="Next document">&#10145;</button>
+        </div>
+      </div>
+
+      <!-- 4. drag this to set how wide the stock panel is -->
+      <div class="vgrip" id="pos_grip" title="Drag to resize &mdash; double-click to reset"></div>
+
+      <!-- ---- action rail ---- -->
+      <aside class="rail">
+        <input id="i_find" placeholder="&#128269; Search no. / customer">
+        <div id="findres" class="findres"></div>
+        <button class="btn sec" id="b_open2" title="Saved documents (Alt+L)">&#128193;&nbsp; Saved Documents</button>
+        <div class="railnote" id="railnote"></div>
+        <div class="lathead">
+          <span>STOCK</span>
+          <button class="mini ghost" id="stk_all" title="Show every item">&#8801;</button>
+        </div>
+        <input id="stk_find" class="stkfind" placeholder="&#128269; code / description" autocomplete="off">
+        <div class="latwrap" id="stklist"></div>
+        <div class="stkfoot" id="stkfoot"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= other tabs (later) ================= -->
+  <section id="job" class="view">
+    <div class="card">
+      <div class="cardhead">Job cards<span class="hint">Open a card when the vehicle arrives; it stays open until you invoice it.</span></div>
+      <div class="row wrap" style="align-items:flex-end">
+        <div style="flex:0 0 160px"><label>Show</label><select id="j_filter">
+          <option value="open">Open jobs</option>
+          <option value="all">All jobs</option>
+          <option value="BOOKED">Booked</option>
+          <option value="IN PROGRESS">In progress</option>
+          <option value="AWAITING PARTS">Awaiting parts</option>
+          <option value="READY">Ready</option>
+          <option value="INVOICED">Invoiced</option>
+        </select></div>
+        <div style="flex:2;min-width:180px"><label>Search</label><input id="j_find" placeholder="job no / customer / vehicle / reg"></div>
+        <div class="nogrow"><button class="btn pri" id="j_new">&#43;&nbsp; New job card</button></div>
+        <div class="nogrow"><button class="btn sec" id="j_print" title="Print the list exactly as filtered">&#128424;&nbsp; Print list</button></div>
+        <div class="nogrow"><button class="btn sec" id="j_csv">&#128190;&nbsp; CSV</button></div>
+      </div>
+      <p class="msg" id="j_msg"></p>
+      <div id="joblist"></div>
+    </div>
+  </section>
+
+  <section id="inv" class="view">
+    <div class="card">
+      <div class="cardhead">Inventory<span class="hint" id="inv_count"></span></div>
+      <div class="row wrap">
+        <div style="flex:2;min-width:200px"><label>Search (code or description)</label><input id="inv_find" placeholder="wildcards * ? work here too"></div>
+        <div><label>Category</label><select id="inv_cat"></select></div>
+        <div><label>Sub-category</label><select id="inv_sub"></select></div>
+        <div><label>Show</label><select id="inv_only">
+          <option value="">All items</option>
+          <option value="low">At / below reorder</option>
+          <option value="zero">Out of stock</option>
+        </select></div>
+        <div class="nogrow"><button class="btn pri adminonly" id="inv_add">&#10133;&nbsp; Add item</button></div>
+      </div>
+      <div class="iobar">
+        <span class="iolbl">Import &amp; export</span>
+        <label class="btn pri sm" style="cursor:pointer">Import from CSV<input id="x_imp_inv" type="file" accept=".csv,.txt" hidden></label>
+        <button class="btn sec sm" id="x_tmpl">CSV template</button>
+        <button class="btn sec sm" id="x_csv_inv">Export CSV</button>
+        <button class="btn sec sm" id="x_xls_inv">Export Excel</button>
+        <button class="btn sec sm" id="x_sql_inv">Export SQL</button>
+      </div>
+      <div id="impout"></div>
+      <div id="invlist"></div>
+    </div>
+  </section>
+
+  <section id="cus" class="view">
+    <div class="card">
+      <div class="cardhead">Customers<span class="hint" id="cus_count"></span></div>
+      <div class="row wrap">
+        <div style="flex:2;min-width:200px"><label>Search (name, phone, email, vehicle)</label><input id="cus_find"></div>
+        <div class="nogrow"><button class="btn pri" id="cus_add">&#10133;&nbsp; Add customer</button></div>
+      </div>
+      <div class="iobar">
+        <span class="iolbl">Import &amp; export</span>
+        <label class="btn pri sm" style="cursor:pointer">Import from CSV<input id="x_imp_cus" type="file" accept=".csv,.txt" hidden></label>
+        <button class="btn sec sm" id="x_tmpl_cus">CSV template</button>
+        <button class="btn sec sm" id="x_csv_cus">Export CSV</button>
+        <button class="btn sec sm" id="x_xls_cus">Export Excel</button>
+        <button class="btn sec sm" id="x_sql_cus">Export SQL</button>
+      </div>
+      <div id="impout_cus"></div>
+      <div id="cuslist"></div>
+    </div>
+  </section>
+
+  <section id="cat" class="view">
+    <div class="card">
+      <div class="cardhead">Categories<span class="hint">Used by the Inventory screen. Renaming one updates every item using it.</span></div>
+      <div class="katgrid">
+        <div class="katblk">
+          <div class="katblkh">FILTER THE LIST BELOW</div>
+          <div class="row wrap">
+            <div class="growable"><label>Category</label><select id="k_fcat"></select></div>
+            <div class="growable"><label>Sub-category</label><select id="k_fsub"></select></div>
+            <div class="nogrow"><button class="btn sec" id="k_fclr">Show all</button></div>
+          </div>
+        </div>
+        <div class="katblk">
+          <div class="katblkh">ADD A CATEGORY / SUB-CATEGORY</div>
+          <div class="row wrap">
+            <div class="growable"><label>Category</label><select id="k_cat"></select></div>
+            <div class="growable"><label>Sub-category</label><select id="k_sub"></select></div>
+            <div class="nogrow"><button class="btn pri" id="k_add">Add</button></div>
+          </div>
+          <p class="hint">Pick <b>+ ADD NEW…</b> in either list to type one that is not there yet.
+            Choosing a category narrows the sub-category list, so you can see at a glance
+            whether the one you want already exists.</p>
+        </div>
+      </div>
+      <div class="iobar">
+        <span class="iolbl">Import &amp; export</span>
+        <label class="btn pri sm" style="cursor:pointer">Import from CSV<input id="x_imp_cat" type="file" accept=".csv,.txt" hidden></label>
+        <button class="btn sec sm" id="x_tmpl_cat">CSV template</button>
+        <button class="btn sec sm" id="x_csv_cat">Export CSV</button>
+        <button class="btn sec sm" id="x_xls_cat">Export Excel</button>
+        <button class="btn sec sm" id="x_sql_cat">Export SQL</button>
+      </div>
+      <div id="impout_cat"></div>
+      <div class="chbox" id="katmove" hidden></div>
+      <div id="katlist"></div>
+    </div>
+  </section>
+
+  <section id="rep" class="view">
+    <div class="repgrid">
+      <aside class="replist">
+        <div class="cardhead">Reports</div>
+        <div id="r_menu"></div>
+      </aside>
+      <div class="vgrip" id="rep_grip" title="Drag to resize &mdash; double-click to reset"></div>
+      <div class="card repmain">
+        <div class="cardhead" id="r_head">Choose a report</div>
+        <div class="row wrap" id="r_ctrls">
+          <div id="r_dates"><label>From</label><input id="r_from" type="date"></div>
+          <div id="r_dates2"><label>To</label><input id="r_to" type="date"></div>
+          <div id="r_catwrap"><label>Category</label><select id="r_cat"></select></div>
+          <div class="nogrow"><button class="btn pri" id="r_run">Run report</button></div>
+          <div class="nogrow"><button class="btn sec" id="r_print">&#128424;&nbsp; Print</button></div>
+          <div class="nogrow"><button class="btn sec" id="r_csv">&#128190;&nbsp; CSV</button></div>
+          <div class="nogrow"><button class="btn sec" id="r_xls">&#128200;&nbsp; Excel</button></div>
+        </div>
+        <div id="r_lock" class="lockbox" hidden>
+          <div class="lockhd">&#128274;&nbsp; This report shows sales figures</div>
+          <div class="row" style="align-items:flex-end">
+            <div style="flex:0 0 180px"><label>Enter your PIN</label><input id="r_pin" type="password" inputmode="numeric" placeholder="&#8226;&#8226;&#8226;&#8226;"></div>
+            <div class="nogrow"><button class="btn pri" id="r_unlock">Unlock</button></div>
+          </div>
+          <p class="msg" id="r_lmsg"></p>
+        </div>
+        <div id="r_out"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="set" class="view">
+    <div class="sethead">
+      <h2>SETTINGS</h2>
+      <p class="muted">Everything the shop needs, grouped so you are never hunting for it.</p>
+    </div>
+    <div class="settabs" id="settabs">
+      <button class="stab on" data-sp="co">COMPANY</button>
+      <button class="stab" data-sp="tax">TAX &amp; PRICING</button>
+      <button class="stab" data-sp="num">DOCUMENT NUMBERS</button>
+      <button class="stab" data-sp="prn">PRINTING</button>
+      <button class="stab" data-sp="dat">DATA &amp; BACKUP</button>
+      <button class="stab adminonly" data-sp="usr">USERS</button>
+      <button class="stab adminonly" data-sp="cloud">CLOUD</button>
+      <button class="stab" data-sp="key">KEYBOARD</button>
+    </div>
+
+    <!-- ---------- COMPANY ---------- -->
+    <div class="setpane on" data-sp="co">
+      <div class="card">
+        <div class="cardhead">COMPANY DETAILS<span class="hint">These print on every invoice, quotation and slip.</span></div>
+        <div class="frm">
+          <div><label>Shop name</label><input id="s_name"></div>
+          <div><label>Address line</label><input id="s_addr"></div>
+          <div><label>Phone / extra line</label><input id="s_extra"></div>
+          <div><label>Shop email</label><input id="s_email" type="email" placeholder="shop@example.com"></div>
+          <div><label>VAT reg. no.</label><input id="s_vatno" placeholder="VAT registration number"></div>
+          <div><label>Company reg. no.</label><input id="s_coregno" placeholder="Company registration number"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardhead">DOCUMENT FOOTER</div>
+        <div class="frm">
+          <div class="wide"><label>Thank-you message</label><input id="s_thanks"></div>
+          <div><label>Labour rate / hour</label><input id="s_rate" type="number" step="0.01"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- TAX ---------- -->
+    <div class="setpane" data-sp="tax">
+      <div class="card">
+        <div class="cardhead">TAX &amp; PRICING</div>
+        <div class="frm">
+          <div><label>Charge tax?</label><select id="s_taxon"><option value="Y">Yes</option><option value="N">No</option></select></div>
+          <div><label>Tax label</label><input id="s_taxlbl" placeholder="VAT"></div>
+          <div><label>Tax %</label><input id="s_taxpc" type="number" step="0.01"></div>
+          <div><label>Prices include tax?</label><select id="s_incl"><option value="N">No &mdash; tax added on top</option><option value="Y">Yes &mdash; tax inside price</option></select></div>
+          <div><label>Default markup %</label><input id="s_markup" type="number" step="0.01" placeholder="e.g. 25"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- NUMBERING ---------- -->
+    <div class="setpane" data-sp="num">
+      <div class="card">
+        <div class="cardhead">DOCUMENT NUMBERS<span class="hint">Invoices, credit notes and quotations each run on their own series.</span></div>
+        <div class="frm">
+          <div><label>Invoice prefix</label><input id="s_ipre" placeholder="e.g. INV-"></div>
+          <div><label>Next invoice number</label><input id="s_nextno2" type="number" min="1"></div>
+          <div><label>Number width (digits)</label><input id="s_ipad" type="number" min="1" max="10"></div>
+          <div><label>Credit note prefix</label><input id="s_cpre" placeholder="e.g. CN-"></div>
+          <div><label>Next credit note number</label><input id="s_cnext" type="number" min="1"></div>
+          <div><label>Credit note width (digits)</label><input id="s_cpad" type="number" min="1" max="10"></div>
+        </div>
+        <p class="muted" id="numprev"></p>
+      </div>
+    </div>
+
+    <!-- ---------- PRINTING (both old blocks, now one) ---------- -->
+    <div class="setpane" data-sp="prn">
+      <div class="card">
+        <div class="cardhead">PRINTING<span class="hint">One place for everything that comes out of a printer.</span></div>
+        <div class="subhd">WHAT PRINTS BY DEFAULT</div>
+        <div class="frm">
+          <div><label>Default print size</label><select id="s_psize">
+            <option value="80">80mm slip (Epson thermal)</option>
+            <option value="58">58mm narrow slip</option>
+            <option value="a4">A4 sheet</option>
+          </select></div>
+          <div><label>Slip copies to print</label><input id="s_copies" type="number" step="1" min="1" max="5"></div>
+        </div>
+        <div class="subhd">SLIP FIT<span class="hint">Widen the margin if text is clipped at the paper edges.</span></div>
+        <div class="frm">
+          <div><label>Printable width (mm)</label><input id="s_pwidth" type="number" step="1" min="40" max="112"></div>
+          <div><label>Side margin (mm)</label><input id="s_pmargin" type="number" step="0.5" min="0" max="10"></div>
+          <div><label>Slip font size (pt)</label><input id="s_pfont" type="number" step="0.5" min="6" max="14"></div>
+          <div><label>Compact 2-line items?</label><select id="s_pcompact">
+            <option value="Y">Yes &mdash; description then code, qty x price</option>
+            <option value="N">No &mdash; one line per field</option></select></div>
+        </div>
+        <div class="subhd">SLIP FOOTER</div>
+        <div class="frm">
+          <div><label>Footer line 1</label><input id="s_sf1" placeholder="e.g. NO REFUNDS WITHOUT SLIP"></div>
+          <div><label>Footer line 2</label><input id="s_sf2"></div>
+        </div>
+        <p class="note">The browser cannot choose a printer for you. Set the Epson as your Windows
+          default printer, pick &ldquo;Receipt 80 x 297mm&rdquo; (or Roll Paper) in its driver, and untick
+          headers &amp; footers in the print dialog once.</p>
+      </div>
+    </div>
+
+    <!-- ---------- DATA ---------- -->
+    <div class="setpane" data-sp="dat">
+      <div class="card">
+        <div class="cardhead">DATA FOLDER<span class="hint">Where your books actually live.</span></div>
+        <p class="muted" id="fs_state">Checking&hellip;</p>
+        <div class="btnrow">
+          <button class="btn pri" id="fs_pick">&#128193;&nbsp; Choose a data folder</button>
+          <button class="btn sec" id="fs_now">Write files now</button>
+          <button class="btn sec" id="fs_load">Load from folder</button>
+          <button class="btn dgr" id="fs_off">Stop using the folder</button>
+        </div>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="fs_auto" checked>
+          Write the files automatically after every change</label>
+        <p class="msg" id="fs_msg"></p>
+        <p class="note">Pick a real folder on your PC (or a OneDrive / Dropbox folder) and the app keeps
+          <b>garage-shop.json</b>, <b>garage-shop.sql</b> and <b>garage-shop.xls</b> up to date there.
+          Open the .xls in Excel, the .sql in any database tool, or use <b>viewer.html</b> to browse
+          everything without opening the till.</p>
+      </div>
+      <div class="card">
+        <div class="cardhead">BACKUP<span class="hint">Do this at the end of every trading day.</span></div>
+        <div class="btnrow">
+          <button class="btn pri" id="fs_backup">&#128190;&nbsp; Backup now</button>
+        </div>
+        <div class="chbox" id="fs_choose" hidden></div>
+        <p class="note">You choose where each backup goes &mdash; the data folder, another folder, or your
+          Downloads. Every backup is stamped with the date and time, so one never overwrites another.</p>
+      </div>
+      <div class="card">
+        <div class="cardhead">EXPORT THE WHOLE DATABASE</div>
+        <div class="btnrow">
+          <button class="btn sec" id="x_xls">Everything &rarr; Excel</button>
+          <button class="btn sec" id="x_sql">Everything &rarr; SQL</button>
+          <button class="btn sec" id="x_csv_sales">Sales lines &rarr; CSV</button>
+        </div>
+      </div>
+      <div class="card danger">
+        <div class="cardhead">START FRESH<span class="hint">Clears the books so you can begin trading for real.</span></div>
+        <div class="btnrow">
+          <button class="btn dgr" id="s_wipe_docs">Clear documents only</button>
+          <button class="btn dgr" id="s_wipe_all">Clear everything</button>
+          <button class="btn sec" id="s_demo">Reload the demo data</button>
+        </div>
+        <p class="note"><b>Clear documents only</b> keeps your inventory, customers and settings but
+          removes every invoice, credit note, quotation, job card and stock receipt, and resets the
+          numbering. <b>Clear everything</b> empties every table. Your users and PINs are always kept
+          so you can still sign in. Take a backup first &mdash; neither can be undone.</p>
+      </div>
+      <div class="card">
+        <div class="cardhead">MOVE THIS SHOP TO ANOTHER PC</div>
+        <div class="btnrow">
+          <button class="btn" id="s_exp">Export backup file</button>
+          <label class="btn sec" style="cursor:pointer">Import backup file<input id="s_imp" type="file" accept=".json" hidden></label>
+        </div>
+        <p class="note">Export here, then import on the other PC. Importing replaces everything on that PC.</p>
+      </div>
+    </div>
+
+    <!-- ---------- USERS ---------- -->
+    <div class="setpane" data-sp="usr">
+      <div class="card" id="userscard">
+        <div class="cardhead">USERS &amp; PERMISSIONS<span class="hint">Each user signs in with their own PIN. Tick what they may do.</span></div>
+        <div class="row wrap" style="align-items:flex-end">
+          <div style="flex:2;min-width:160px"><label>Name</label><input id="u_name" placeholder="e.g. TELLER2"></div>
+          <div style="flex:0 0 120px"><label>PIN</label><input id="u_pin" inputmode="numeric" placeholder="4 digits"></div>
+          <div style="flex:0 0 190px"><label>Role preset</label><select id="u_role">
+            <option value="admin">Admin &mdash; everything</option>
+            <option value="manager">Manager &mdash; no user admin</option>
+            <option value="teller" selected>Teller &mdash; till only</option>
+          </select></div>
+          <div class="nogrow"><button class="btn pri" id="u_add">Add user</button></div>
+        </div>
+        <p class="msg" id="u_msg"></p>
+        <div id="userlist"></div>
+      </div>
+    </div>
+
+    <!-- ---------- CLOUD ---------- -->
+    <div class="setpane" data-sp="cloud">
+      <div class="card">
+        <div class="cardhead">CLOUD SYNC<span class="hint">Two tills sharing one set of books.</span></div>
+        <p class="muted">Status: <b id="cl_state">CLOUD OFF</b></p>
+        <p class="muted" id="cl_detail"></p>
+        <div class="frm">
+          <div><label>Project URL</label><input id="cl_url" placeholder="https://yourref.supabase.co"></div>
+          <div><label>Publishable key</label><input id="cl_key" placeholder="sb_publishable_..."></div>
+          <div><label>This PC is</label><select id="cl_till">
+            <option value="1">Till 1</option><option value="2">Till 2</option></select></div>
+          <div><label>Cloud sign-in email for this PC</label><input id="cl_email" type="email" placeholder="till1@yourshop.co.za"></div>
+          <div><label>Password</label><input id="cl_pass" type="password" placeholder="only needed once"></div>
+        </div>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="cl_on"> Use the cloud on this till</label>
+        <div class="btnrow">
+          <button class="btn pri" id="cl_signin">Sign in &amp; connect</button>
+          <button class="btn sec" id="cl_sync">Sync now</button>
+          <button class="btn sec" id="cl_resend">Send everything again</button>
+          <button class="btn sec" id="cl_rematch">Re-match items by code</button>
+          <button class="btn sec" id="cl_check">Check this till against the cloud</button>
+          <button class="btn sec" id="cl_refetch">Fetch everything again</button>
+          <button class="btn sec" id="cl_schema">Show the setup SQL</button>
+          <button class="btn dgr" id="cl_forget">Forget this connection</button>
+        </div>
+        <p class="msg" id="cl_msg"></p>
+        <div id="cl_sql" hidden></div>
+        <div class="katblk" style="margin-top:10px">
+          <div class="katblkh">SETTING THIS UP, IN ORDER</div>
+          <ol class="note" style="margin:0;padding-left:18px">
+            <li>In Supabase, <b>SQL Editor &rarr; New query</b>, paste in <b>schema.sql</b>, press RUN.
+              It is safe to run again at any time &mdash; it only adds what is missing.</li>
+            <li><b>Authentication &rarr; Users &rarr; Add user</b>: make one email and password
+              <i>per PC</i> (till1@…, till2@…), not per person.</li>
+            <li>On this PC, fill in the URL and key above, choose whether it is till 1 or till 2,
+              enter that PC's email and password, and press <b>Sign in &amp; connect</b>.</li>
+            <li>Repeat on the other PC, choosing the other till number.</li>
+            <li>The people who work the counter are set up separately on the
+              <b>USERS</b> page, with a name, a PIN and their permissions. They come and go
+              on either till without touching anything here.</li>
+          </ol>
+          <p class="note">Anything either till does reaches the other within a few seconds, so a sale
+            rung up on till 1 shows on till 2's reports without either of them reloading.</p>
+          <div class="katblkh" style="margin-top:10px">MOVING A TILL TO A WEB ADDRESS</div>
+          <p class="note">A browser keeps each till's books against the address the app was opened
+            from, so opening it at a web address for the first time gives you an empty set of books
+            with the sample shop in it &mdash; your own work is still safe under the old address, it is
+            simply not visible from the new one. Do it in this order and nothing is lost:</p>
+          <ol class="note" style="margin:0;padding-left:18px">
+            <li>At the <b>old</b> address, Settings &rarr; DATA &rarr; <b>Backup</b>, and keep the file.</li>
+            <li>Open the <b>new</b> address and sign in.</li>
+            <li>If the cloud already holds your books, just switch the cloud on here: the app sees
+              this copy is empty, takes your real books down and removes the sample rows. It never
+              sends the sample shop up.</li>
+            <li>If you are not using the cloud, use Settings &rarr; DATA &rarr; <b>Restore</b> and pick
+              the backup file from step 1.</li>
+            <li>Only then start trading on the new address.</li>
+          </ol>
+          <p class="note">Once the page has been opened on a till <b>with</b> internet, that till keeps
+            its own copy of the app and will open even when the line is down &mdash; so a dead
+            internet connection stops the syncing, never the trading. For a proper shortcut, open the
+            address in Chrome or Edge and use <b>Install</b> (the icon at the right-hand end of the
+            address bar, or the &vellip; menu &rarr; Cast, save and share &rarr; Install page as app).
+            It then opens in its own window like any other till program.</p>
+          <p class="note"><b>Check this till against the cloud</b> counts the stock items and
+            customers on both sides and tells you if this till is short. <b>Fetch everything
+            again</b> then brings down anything missing &mdash; it only adds, never removes, and
+            never sends anything up, so it is safe to press whenever a till looks light.</p>
+          <p class="note"><b>Re-match items by code</b> is only needed after a big import done while
+            this till was offline. A part is identified by its CODE, so if this till and the cloud
+            hold the same code under two different internal references, this joins them into one.
+            It happens by itself the first time a till connects.</p>
+        </div>
+        <p class="note">The till never stops trading. Anything you do while the line is down is
+          queued and sent the moment it comes back. Till 1 issues odd document numbers and till 2
+          even ones, so two tills can never produce the same invoice number. Stock is sent as
+          movements (sold 2, received 10) rather than totals, so both tills can sell the same part
+          at once without losing a sale. The publishable key is safe to keep here &mdash; it can do
+          nothing on its own. Never paste the <b>service</b> key into this app.</p>
+      </div>
+    </div>
+
+    <!-- ---------- KEYBOARD ---------- -->
+    <div class="setpane" data-sp="key">
+      <div class="card">
+        <div class="cardhead">KEYBOARD SHORTCUTS<span class="hint">The till can be run without a mouse.</span></div>
+        <div id="keyhelp"></div>
+      </div>
+      <div class="card">
+        <div class="cardhead">COLUMN WIDTHS</div>
+        <div class="btnrow">
+          <button class="btn sec" id="s_colreset">Reset till column widths</button>
+          <button class="btn sec" id="s_gridreset">Reset all table columns</button>
+          <button class="btn sec" id="s_panelreset">Reset panel widths</button>
+        </div>
+        <p class="note">Drag the divider in any column heading &mdash; on the till, in a list, or in a report
+          &mdash; to set its width. Double-click a divider to reset just that column.</p>
+      </div>
+    </div>
+
+    <div class="savebar">
+      <button class="btn pri big" id="s_save">&#10004;&nbsp; SAVE SETTINGS</button>
+      <span class="muted" id="s_saved"></span>
+    </div>
+  </section>
+  </main>
+</div><!-- /app -->
+
+<!-- ================= quick-add item modal ================= -->
+<div id="modal" class="modal" hidden>
+  <div class="mbox">
+    <div class="mhead" id="m_title">New inventory item</div>
+    <div class="frm">
+      <div><label>Code</label><input id="m_code"></div>
+      <div class="wide"><label>Description</label><input id="m_desc"></div>
+      <div><label>Category</label><select id="m_cat"></select></div>
+      <div><label>Sub-category</label><select id="m_sub"></select></div>
+      <div><label>Cost price</label><input id="m_cost" type="number" step="0.01" value="0"></div>
+      <div><label>Sell price</label><input id="m_sell" type="number" step="0.01" value="0"></div>
+      <div><label>Markup?</label><select id="m_markup">
+        <option value="N">N &mdash; sell price = cost price</option>
+        <option value="Y">Y &mdash; sell price = cost + Settings markup %</option>
+      </select></div>
+      <div><label>Item type</label><select id="m_type">
+        <option value="STOCK">STOCK &mdash; counted</option>
+        <option value="SERVICE">SERVICE / LABOUR &mdash; not counted</option>
+      </select></div>
+      <div><label>Qty on hand</label><input id="m_qty" type="number" step="any" value="0"></div>
+      <div><label>Reorder level</label><input id="m_min" type="number" step="any" value="2"></div>
+    </div>
+    <datalist id="catlist"></datalist>
+    <datalist id="sublist"></datalist>
+    <p class="msg" id="m_msg"></p>
+    <div class="row right">
+      <button class="btn" id="m_cancel">Cancel</button>
+      <button class="btn pri" id="m_ok">Save &amp; use</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal3" class="modal" hidden>
+  <div class="mbox">
+    <div class="mhead" id="g_title">Receive stock</div>
+    <div class="frm">
+      <div class="wide"><label>Item</label><input id="g_item" readonly></div>
+      <div><label>Voucher / GRN no.</label><input id="g_vno" placeholder="supplier invoice or GRN"></div>
+      <div><label>Voucher date</label><input id="g_vdate" type="date"></div>
+      <div class="wide"><label>Supplier</label><input id="g_supp" list="supplist" placeholder="optional"></div>
+      <div><label>Quantity received</label><input id="g_qty" type="number" step="any" value="1"></div>
+      <div><label>Unit cost on voucher</label><input id="g_cost" type="number" step="0.01"></div>
+      <div><label>Update item cost price?</label><select id="g_upd">
+        <option value="Y">Yes — use this cost from now on</option>
+        <option value="N">No — keep existing cost</option>
+      </select></div>
+      <div><label>Line value</label><input id="g_val" readonly></div>
+      <div class="wide"><label>Note</label><input id="g_note" placeholder="optional"></div>
+    </div>
+    <datalist id="supplist"></datalist>
+    <p class="msg" id="g_msg"></p>
+    <div class="row right">
+      <button class="btn" id="g_cancel">Cancel</button>
+      <button class="btn pri" id="g_ok">Receive into stock</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal4" class="modal" hidden>
+  <div class="mbox">
+    <div class="mhead" id="j_title">Job card</div>
+    <div class="frm">
+      <div><label>Job card no.</label><input id="j_no" readonly></div>
+      <div><label>Date in</label><input id="j_date" type="date"></div>
+      <div><label>Status</label><select id="j_status">
+        <option>BOOKED</option><option>IN PROGRESS</option><option>AWAITING PARTS</option>
+        <option>READY</option><option>INVOICED</option>
+      </select></div>
+      <div class="wide"><label>Customer</label>
+        <span class="jobcell">
+          <select id="j_cust"></select>
+          <button class="mini" id="j_newcust" type="button" title="Add a new customer">+</button>
+        </span></div>
+      <div><label>Vehicle</label><input id="j_veh" maxlength="40" placeholder="HONDA CIVIC"></div>
+      <div><label>Registration</label><input id="j_reg" maxlength="12"></div>
+      <div><label>Odometer</label><input id="j_odo" type="number" step="1" min="0"></div>
+      <div class="wide"><label>Reported fault</label><textarea id="j_fault" maxlength="240" rows="2"></textarea></div>
+      <div class="wide"><label>Work done / diagnosis</label><textarea id="j_diag" maxlength="400" rows="2"></textarea></div>
+    </div>
+    <p class="msg" id="j_emsg"></p>
+    <div class="row right">
+      <button class="btn dgr" id="j_del">Delete</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="j_cancel">Cancel</button>
+      <button class="btn pri" id="j_ok">Save job card</button>
+      <button class="btn pri" id="j_bill">&#10142;&nbsp; Invoice this job</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal2" class="modal" hidden>
+  <div class="mbox">
+    <div class="mhead" id="n_title">New customer</div>
+    <div class="frm">
+      <div class="wide"><label>Name</label><input id="n_name" maxlength="50"></div>
+      <div><label>Phone</label><input id="n_phone" maxlength="50"></div>
+      <div class="wide"><label>Email</label><input id="n_email" type="email" maxlength="50"></div>
+      <div class="wide"><label>Address <span class="muted">(50)</span></label><input id="n_addr" maxlength="50"></div>
+      <div><label>Town / City <span class="muted">(50)</span></label><input id="n_town" maxlength="50"></div>
+      <div class="wide"><label>Vehicle / reg</label><input id="n_veh" maxlength="50"></div>
+    </div>
+    <p class="msg" id="n_msg"></p>
+    <div class="row right">
+      <button class="btn" id="n_cancel">Cancel</button>
+      <button class="btn pri" id="n_ok">Save &amp; use</button>
+    </div>
+  </div>
+</div>
+
+<!-- in-app confirm (9. never use the browser's own popup) -->
+<div class="modal" id="modal5" hidden>
+  <div class="mbox narrow">
+    <div class="mhead" id="k_title">PLEASE CONFIRM</div>
+    <div class="ktxt" id="k_txt"></div>
+    <div class="row right">
+      <button class="btn sec" id="k_no">Cancel</button>
+      <button class="btn pri" id="k_yes">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. saved documents - a popup now, so it never crowds the till (Alt+L) -->
+<div class="modal" id="modal6" hidden>
+  <div class="mbox wide movable" id="b_box">
+    <div class="mhead draghandle" id="b_drag"><span id="b_title">SAVED DOCUMENTS</span>
+      <span class="mhbtns">
+        <button class="mini" id="b_hide" title="Reset position and size">&#8634;</button>
+        <button class="mini" id="b_x" title="Close">&#10006;</button>
+      </span></div>
+      <aside class="browse" id="browse">
+        <input id="b_find" placeholder="no. / customer / code / description">
+        <div class="brow2">
+          <label class="chk"><input type="checkbox" id="b_open"> Unpaid / open only</label>
+          <span class="hint" id="b_count"></span>
+        </div>
+        <select id="b_doctype" title="Which documents to list">
+          <option value="inv">Invoices only</option>
+          <option value="cr">Credit notes only</option>
+          <option value="all">Invoices + credit notes</option>
+        </select>
+        <div class="btabwrap"><table class="data btab" id="b_tab"></table></div>
+      </aside>
+    <div class="dlggrip" id="b_grip" title="Drag to resize"></div>
+  </div>
+</div>
+
+<!-- a plain one-field prompt: used for "+ ADD NEW..." in the category lists -->
+<div class="modal" id="modal7" hidden>
+  <div class="mbox narrow">
+    <div class="mhead" id="p_title">ADD</div>
+    <div class="frm"><div><label id="p_lbl">Name</label><input id="p_val" autocomplete="off"></div></div>
+    <p class="msg" id="p_msg"></p>
+    <div class="row right">
+      <button class="btn sec" id="p_no">Cancel</button>
+      <button class="btn pri" id="p_ok">Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="acbox" class="acbox" hidden></div>
+<script>
+/* Surfaces any load-time failure on the sign-in screen instead of leaving a dead button. */
+window.addEventListener('error',function(e){
+  var b=document.getElementById('gate_err');
+  if(b) b.textContent='Script error: '+(e.message||'unknown')+
+    ' — if this persists, do a hard reload (Ctrl+F5) so the browser drops any cached copy.';
+});
+window.__bootOK=false;
+</script>
+<script src="./app.js?v=17"></script>
+<script src="./cloud.js?v=17"></script>
+<script>
+/* If app.js never finished, tell the user plainly rather than silently doing nothing. */
+setTimeout(function(){
+  if(!window.__bootOK){
+    var b=document.getElementById('gate_err');
+    if(b&&!b.textContent) b.textContent='The app script did not finish loading. '+
+      'Press Ctrl+F5 (Cmd+Shift+R on Mac) to force a fresh copy, and keep index.html, app.js and styles.css in the same folder.';
+  }
+},400);
+</script>
+
+<script>
+/* ---------------- opening the till without internet ----------------
+   Now that the app is opened from a web address, a PC with no internet could not
+   even load the till screen. This keeps a copy of the app on the PC so it opens
+   either way. It is skipped when the app is run straight off a folder (file://),
+   where it is neither needed nor allowed. */
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      /* look for a new release each time the till is opened */
+      if(reg.update)try{reg.update();}catch(e){}
+    }).catch(function(e){
+      /* the till still works perfectly - it just will not open without internet */
+      if(window.console&&console.warn)console.warn('Offline copy unavailable:',e&&e.message||e);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

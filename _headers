@@ -1,0 +1,20 @@
+# Netlify reads this file. It matters for one reason: if the host is allowed to
+# cache the two unversioned files, a new release never reaches the tills - they
+# keep serving yesterday's app from the host's own cache and no amount of
+# refreshing on the till will help. Everything else carries ?v=N in its address,
+# so a new release is a new address and caching it hard is exactly what we want.
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=31536000
+
+/*.css
+  Cache-Control: public, max-age=31536000

@@ -1,0 +1,816 @@
+:root{
+  --pg:#BFE4F5;        /* page blue */
+  --hd:#2E7FA8;        /* heading blue */
+  --ttl:#1C6C93;       /* title text */
+  --ln:#7FBFD8;        /* rules */
+  --tabbg:#D8EEF7;
+  --nav:190px;
+  --tabon:#FFFFFF;
+  --doc:#FFFFFF;
+  --thbg:#CFE9F5;      /* table header */
+  --grn:#1E6B1E;
+  --rd:#B32020;
+  --btn:#2E86AB;
+  --btnd:#20627E;
+  --ink:#123;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--pg);color:var(--ink);
+  font:13px/1.4 "Segoe UI",-apple-system,Roboto,Arial,sans-serif}
+.app{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);
+  min-height:100vh;align-items:stretch}
+.stage{padding:14px 18px 40px;min-width:0}
+
+/* ---- left navigation rail ---- */
+.navrail{background:linear-gradient(180deg,#12475F 0%,#0E3A4F 100%);
+  display:flex;flex-direction:column;gap:2px;padding:14px 10px 12px;
+  position:sticky;top:0;height:100vh;overflow:auto}
+.nbrand{display:flex;align-items:center;gap:9px;padding:2px 4px 14px}
+.nlogo{flex:0 0 32px;height:32px;border-radius:8px;background:#3EA6CE;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font:800 13px/1 "Segoe UI",Arial;letter-spacing:.5px}
+.nname{color:#fff;font:700 12.5px/1.25 "Segoe UI",Arial;letter-spacing:.4px}
+.nsec{color:#7FB6CE;font:700 9.5px/1 "Segoe UI",Arial;letter-spacing:1.4px;
+  padding:12px 6px 5px}
+.navrail .tab{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  background:transparent;border:0;color:#CFE6F1;letter-spacing:.5px;
+  font:600 12.5px/1 "Segoe UI",Arial;padding:10px 10px;border-radius:7px;cursor:pointer}
+.navrail .tab:hover{background:rgba(255,255,255,.09);color:#fff}
+.navrail .tab.on{background:#fff;color:#0E3A4F;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.tico{width:16px;text-align:center;font-size:13px;opacity:.95}
+.navrail .tab.on .tico{opacity:1}
+.nspacer{flex:1;min-height:14px}
+.nfoot{display:flex;flex-direction:column;gap:6px;align-items:flex-start;
+  border-top:1px solid rgba(255,255,255,.14);padding-top:10px}
+.navrail .tab.out{color:#F3C9C9}
+.navrail .tab.out:hover{background:rgba(255,120,120,.16)}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .navrail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .nsec,.nspacer{display:none}
+  .navrail .tab{width:auto}
+}
+
+/* tabs */
+.tab{background:var(--tabbg);border:1px solid #9FD0E4;color:#14536E;
+  font:600 13px/1 "Segoe UI",Arial,sans-serif;letter-spacing:.6px;
+  padding:11px 18px;border-radius:3px;cursor:pointer}
+.tab:hover{background:#EAF6FC}
+.tab.on{background:var(--tabon);border-color:#fff;color:#0F4560}
+.tabspacer{flex:1}
+.ver{color:#fff;font-size:11px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.3);padding:3px 7px;border-radius:9px}
+.who{color:#fff;font-size:12px;background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.4);padding:4px 10px;border-radius:10px}
+
+.view{display:none}.view.on{display:block}
+
+/* POS mode selector */
+.posmode{display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap}
+.posmode label{font-weight:700;color:#14536E;font-size:12px;letter-spacing:.5px}
+.posmode select{min-width:290px}
+.hint{color:#3B6C82;font-size:11.5px}
+.wsnote{background:#FFF6D8;border:1px solid #E0C97A;border-radius:4px;
+  padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+
+/* layout: document + rail */
+/* The document list is a working table, so it gets real room: it starts at the
+   left edge of the page and takes ~40% of the width, with the till to its right. */
+/* 6. the document sits top-left, its action bar directly beneath, and the stock panel
+   runs the full height of both so it has as much room as possible */
+.posgrid{display:grid;grid-template-columns:minmax(0,1fr) 7px var(--railw,232px);
+  grid-template-rows:auto auto;gap:8px;align-items:start}
+.posgrid .doc{grid-column:1;grid-row:1}
+.posgrid .docbar{grid-column:1;grid-row:2}
+.posgrid .vgrip{grid-column:2;grid-row:1 / span 2}
+.posgrid .rail{grid-column:3;grid-row:1 / span 2}
+@media (max-width:1100px){
+  .posgrid{grid-template-columns:minmax(0,1fr)}
+  .posgrid .doc,.posgrid .docbar,.posgrid .rail{grid-column:1}
+  .posgrid .docbar{grid-row:2}.posgrid .rail{grid-row:3}
+  .posgrid .vgrip{display:none}}
+@media (max-width:820px){
+  .posgrid{grid-template-columns:1fr}
+  .rail{grid-row:3}.browse{grid-row:4}
+}
+
+/* ---- the invoice document ---- */
+.doc{background:var(--doc);border:1px solid var(--ln);border-radius:4px;
+  display:flex;flex-direction:column;
+  box-shadow:0 1px 3px rgba(23,60,78,.10)}
+
+/* 8. it was the line-items table growing with every item added that made the
+   whole POS screen taller than the viewport. Capping just that panel's
+   height and giving it its own scrollbar keeps the rest of the screen
+   (header, totals, CHECKOUT buttons) always in view without scrolling. */
+.linesscroll{overflow-y:auto;max-height:48vh;border-bottom:1px solid var(--ln)}
+.linesscroll table.lines{margin:0}
+.linesscroll table.lines thead th{position:sticky;top:0;z-index:2}
+@media (max-width:820px){
+  /* narrow screens already stack doc/rail/stock and rely on normal page
+     scrolling - give the panel a bit more room there instead of capping it */
+  .linesscroll{max-height:60vh}
+}
+@media print{
+  .linesscroll{overflow:visible;max-height:none}
+}
+.doctitle{text-align:center;color:var(--ttl);font:italic 800 24px/1.2 "Segoe UI",Arial;
+  padding:8px 0 6px;border-bottom:2px solid var(--ln)}
+.dochead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  gap:10px;padding:10px}
+.parties{display:flex;flex-direction:column;gap:8px}
+.box{border:1px solid #8FC7DD;border-radius:2px;padding:7px 9px;background:#fff}
+.co_name{font-weight:700}
+.co_addr,.co_extra{font-size:12px;color:#2A5B71}
+.cusbox .row{display:flex;align-items:center;gap:6px}
+.cusbox label{font-weight:700;font-size:11.5px;letter-spacing:.4px;color:#14536E}
+.cusbox select{flex:1;min-width:0}
+.cusinfo{font-size:12px;color:#2A5B71;margin-top:3px;min-height:16px}
+.meta{display:flex;flex-direction:column;gap:7px;justify-content:center}
+.mrow{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px}
+.mrow span{color:var(--ttl);font-weight:700;font-size:12px;text-align:right}
+.mrow b{font-size:13px}
+.mrow input,.mrow select{width:100%}
+
+/* line table */
+table.lines{width:100%;border-collapse:collapse;table-layout:fixed}
+table.lines th{background:var(--thbg);color:#14536E;border:1px solid var(--ln);
+  font:italic 700 12.5px/1 "Segoe UI",Arial;padding:6px 7px;text-align:left}
+table.lines td{border:1px solid #C9E4F0;padding:0 2px;height:25px;vertical-align:middle}
+.c_code{width:15%}.c_desc{width:auto}.c_qty{width:104px}.c_pr{width:11%}
+.c_vat{width:46px}.c_vamt{width:11%}.c_tot{width:13%}.c_x{width:30px}
+table.lines th.c,table.lines td.c{text-align:center}
+.n{text-align:right}
+table.lines td.n{text-align:right}
+table.lines td input{border:0;background:transparent;width:100%;padding:3px 5px;
+  font:inherit;color:var(--grn)}
+table.lines td input:focus{background:#FFFDE7;outline:1px solid #C9B458}
+table.lines td.n input{text-align:right}
+.cellcode{color:#1a4a7a;font-weight:600;padding:0 5px}
+.celldesc{color:var(--grn);padding:0 5px}
+.cellnum{padding:0 6px;font-variant-numeric:tabular-nums}
+tr.entry td{background:#F4FBFE}
+tr.entry input{color:#0b3d5c}
+.edesc{color:#3B6C82;padding:0 5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{border:1px solid #9FD0E4;background:#EAF6FC;border-radius:3px;cursor:pointer;
+  width:24px;height:22px;line-height:1;font-size:12px;padding:0}
+.mini.pri{background:var(--btn);border-color:var(--btnd);color:#fff}
+.mini.x{color:var(--rd);background:#fff;border-color:#DDB6B6}
+.stockhint{padding:4px 10px;font-size:11.5px;min-height:18px;color:#3B6C82}
+
+/* code cell input - looks like plain text until focused */
+table.lines td input.cin{color:#1a4a7a;font-weight:600}
+tr.entry input.cin{color:#0b3d5c;font-weight:400}
+tr.entry input.cin::placeholder{color:#8FB4C8;font-style:italic}
+
+/* wildcard search dropdown */
+.acbox{position:absolute;z-index:120;background:#fff;border:1px solid #6FB3CE;
+  border-radius:3px;box-shadow:0 6px 18px rgba(20,60,85,.22);max-height:260px;
+  overflow:auto;font-size:12.5px}
+.acbox[hidden]{display:none}
+.acrow{display:grid;grid-template-columns:96px minmax(0,1fr) 74px 60px;gap:8px;
+  padding:5px 8px;cursor:pointer;border-bottom:1px solid #EAF4FA;align-items:center}
+.acrow:last-child{border-bottom:0}
+.acrow.sel{background:#DCF0FA}
+.acrow:hover{background:#EAF6FC}
+.ac_c{font-weight:700;color:#1a4a7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac_d{color:#1E6B1E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac_p{text-align:right;font-variant-numeric:tabular-nums;color:#123}
+.ac_s{text-align:right;font-variant-numeric:tabular-nums;color:#3B6C82}
+.ac_s.low{color:var(--rd);font-weight:700}
+.acnone{padding:7px 9px;color:#B32020}
+
+/* footer */
+.docfoot{margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;
+  border-top:2px solid var(--ln)}
+.footleft{display:flex;flex-direction:column;min-width:0}
+/* 1. the message box: one quiet home for every alert, above a smaller thank-you line */
+.msgbox{margin:6px 8px 4px;padding:7px 10px;border:1px solid #C9A227;border-radius:4px;
+  background:#FFF6C7;color:#5A4400;font:700 12.5px/1.35 "Segoe UI",Arial;
+  white-space:normal;overflow-wrap:anywhere}
+.msgbox.err{border-color:#B3261E;background:#FDECEA;color:#7A1B14}
+.msgbox.ok{border-color:#2E7D32;background:#EDF7ED;color:#1B5E20}
+.msgbox[hidden]{display:none}
+.thanks{display:flex;align-items:center;justify-content:center;text-align:center;
+  font:italic 700 13px/1.35 "Segoe UI",Arial;color:#14536E;padding:8px;
+  border:1px solid var(--ln);border-radius:4px;margin:0 8px 8px;min-height:34px}
+table.totals{width:100%;border-collapse:collapse}
+table.totals td{border:1px solid var(--ln);padding:5px 8px;font-variant-numeric:tabular-nums}
+table.totals td:first-child{background:var(--thbg);font-weight:700;color:#14536E;
+  text-align:right;width:45%}
+table.totals tr.big td{font-weight:800;font-size:14px}
+table.totals tr.bal td{background:#EFF9EF}
+table.totals tr.bal td:first-child{background:#DCEEDC}
+table.totals input{border:0;background:#FFFDE7;width:100%;text-align:right;
+  padding:3px 4px;font:inherit;color:#0b3d5c}
+
+/* rail */
+.rail{display:flex;flex-direction:column;gap:7px}
+.rail>label{font-size:11.5px;color:#14536E;font-weight:700}
+.nav2{display:flex;gap:7px}
+.nav2 .btn{flex:1;font-size:15px;padding:6px}
+.btn{background:var(--btn);border:1px solid var(--btnd);color:#fff;
+  border-radius:3px;padding:8px 10px;cursor:pointer;font:600 12.5px/1.2 "Segoe UI",Arial;
+  text-align:left}
+.btn:hover{background:#3796BE}
+.btn.pri{background:var(--btn)}
+.btn.sec{background:#EAF6FC;border-color:#9FD0E4;color:#14536E}
+.btn.sec:hover{background:#DCF0FA}
+.btn.dgr{background:#B85252;border-color:#8E3C3C}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.railnote{font-size:11px;color:#2A5B71;margin-top:4px}
+.findres{background:#fff;border:1px solid #9FD0E4;border-radius:3px;max-height:150px;
+  overflow:auto;font-size:12px}
+.findres div{padding:4px 6px;cursor:pointer;border-bottom:1px solid #E6F3FA}
+.findres div:hover{background:#EAF6FC}
+
+/* generic inputs */
+input,select,textarea{border:1px solid #9FD0E4;border-radius:3px;padding:5px 7px;
+  font:inherit;background:#fff;color:#0b3d5c;min-width:0}
+textarea{resize:vertical;line-height:1.35}
+input:focus,select:focus,textarea:focus{outline:2px solid #8FC7DD}
+label{display:block;font-size:11.5px;color:#14536E;margin-bottom:3px}
+
+/* cards for other tabs */
+.card{background:#fff;border:1px solid var(--ln);border-radius:3px;padding:12px;margin:12px 0}
+.cardhead{font-weight:700;color:#14536E;margin-bottom:10px;display:flex;gap:10px;
+  align-items:baseline;flex-wrap:wrap}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.frm .wide{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row.wrap{flex-wrap:wrap}
+.row.right{justify-content:flex-end;margin-top:10px}
+.grow{flex:1}
+table.data{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+table.data th{background:var(--hd);color:#fff;text-align:left;padding:6px 8px;font-size:12px}
+table.data td{border-bottom:1px solid #DCEEF6;padding:5px 8px}
+table.data tr:nth-child(even) td{background:#F7FCFE}
+table.data th.act,table.data td.act{width:200px;text-align:right;white-space:nowrap}
+button.act2{border:1px solid #9FD0E4;background:#EAF6FC;color:#14536E;border-radius:3px;
+  cursor:pointer;font:600 11px/1 "Segoe UI",Arial;padding:5px 8px;margin-left:3px}
+button.act2:hover{background:#DCF0FA}
+button.act2.dl{color:#B32020;border-color:#DDB6B6;background:#fff}
+button.act2.dl:hover{background:#FBEFEF}
+table.data tr.tot td{font-weight:700;background:#EAF6FC;border-top:2px solid var(--ln)}
+table.data td a{color:#1a4a7a}
+.rephead{font-weight:700;color:#14536E;font-size:14px;margin:4px 0 8px;
+  padding-bottom:6px;border-bottom:2px solid var(--ln)}
+.low{color:var(--rd);font-weight:700}
+.muted{color:#3B6C82;font-size:12px}
+.msg{color:var(--rd);font-size:12px;min-height:16px;margin:6px 0 0}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.kpi{background:#EAF6FC;border:1px solid #9FD0E4;border-radius:3px;padding:10px}
+.kpi .l{font-size:11.5px;color:#3B6C82}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* 7. no spinners anywhere except the line-item QTY box */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+table.lines td input[data-q]{-moz-appearance:auto;appearance:auto}
+table.lines td input[data-q]::-webkit-outer-spin-button,
+table.lines td input[data-q]::-webkit-inner-spin-button{-webkit-appearance:inner-spin-button;margin:0;opacity:1}
+
+/* 9. caps display for text entry */
+input[type=text],input:not([type]),input[type=search],table.lines td input.cin,
+#m_code,#m_desc,#m_cat,#m_sub,#n_name,#n_veh,#g_vno,#g_supp,#g_note,
+#k_cat,#k_sub,#s_name,#s_addr,#s_extra,#s_thanks,#s_taxlbl,#s_sf1,#s_sf2,
+#s_vatno,#s_ipre,#s_cpre{text-transform:uppercase}
+input[type=email],#n_email,#s_email{text-transform:none}
+
+/* 8. print zone under the totals */
+.printzone{padding:8px;border-top:1px solid var(--ln);background:#F4FBFE}
+.btn.wide{width:100%;text-align:center}
+.chk{display:flex;align-items:center;gap:6px;font-size:11px;color:#14536E;margin-top:6px;cursor:pointer}
+.chk input{width:auto;min-width:0}
+
+/* credit-return mode makes the document unmistakable */
+body.creditmode .doctitle{color:#B32020}
+body.creditmode .doc{border-color:#D08A8A}
+body.creditmode table.lines th{background:#F7DCDC;color:#7A1B1B;border-color:#D08A8A}
+body.creditmode table.totals td:first-child{background:#F7DCDC;color:#7A1B1B}
+body.creditmode .printzone{background:#FDF3F3}
+
+/* import preview */
+.impbox{border:1px solid #9FD0E4;border-radius:3px;padding:10px;margin-top:10px;background:#F4FBFE}
+.okmsg{color:#1E6B1E;font-weight:600;font-size:12.5px;margin:8px 0 0}
+
+/* gate + modal */
+#gate{position:fixed;inset:0;background:var(--hd);display:flex;align-items:center;
+  justify-content:center;z-index:99;padding:20px}
+#gate.off{display:none}
+.gatebox{background:#fff;border-radius:6px;padding:22px;width:100%;max-width:330px}
+.gatebox h1{margin:0 0 2px;font-size:18px;color:var(--ttl)}
+.modal{position:fixed;inset:0;background:rgba(20,50,70,.45);display:flex;
+  align-items:center;justify-content:center;z-index:98;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:#fff;border-radius:5px;padding:16px;width:100%;max-width:520px}
+.mhead{font-weight:700;color:#14536E;font-size:15px;margin-bottom:12px}
+body.teller1 .adminonly{display:none !important}
+
+@media print{
+  body{background:#fff}
+  .navrail,.rail,.posmode,.wsnote,.stockhint,tr.entry,.c_x,#gate,.modal,.settabs,.savebar,
+  .btnrow,.iobar{display:none !important}
+  .app{display:block}.stage{padding:0}
+  .doc{border:0}
+}
+
+
+/* ---------- v7 additions ---------- */
+
+/* editable description + price inputs */
+table.lines td input.din{color:#1d5c1d}
+table.lines td input.pin{text-align:right}
+
+/* qty stepper */
+.qbox{display:flex;align-items:center;gap:0}
+.qbox .qb{flex:0 0 20px;height:21px;line-height:1;padding:0;font-size:14px;font-weight:700;
+  background:#EAF6FC;border:1px solid #9FD0E4;color:#14536E;cursor:pointer;border-radius:2px;
+  -webkit-user-select:none;user-select:none}
+.qbox .qb:hover{background:#D2EBF8}
+.qbox .qb:active{background:#BADEF1}
+.qbox input.qin{flex:1;text-align:right;min-width:0}
+
+/* per-line VAT toggle */
+.vbtn{width:26px;height:20px;padding:0;line-height:1;font-size:11px;font-weight:800;cursor:pointer;
+  border-radius:2px;border:1px solid #9FD0E4;background:#EAF6FC;color:#14536E}
+.vbtn.on{background:#DCEEDC;border-color:#8FBF8F;color:#215821}
+.vbtn.off{background:#F1F1F1;border-color:#C6C6C6;color:#8A8A8A}
+.vbtn:hover{filter:brightness(.96)}
+
+/* checkout button */
+.btn.big{font-size:15px;font-weight:800;padding:10px 12px;letter-spacing:.4px}
+
+/* notice bar under the INVOICE title */
+.notice{margin:0 0 8px;border:1px solid #C9B458;background:#FFF9DB;border-radius:3px;padding:8px 10px}
+.notice .nrow{display:flex;gap:8px;align-items:flex-start}
+.notice .nico{flex:0 0 20px;height:20px;border-radius:50%;background:#C9B458;color:#fff;
+  font-weight:800;font-size:13px;text-align:center;line-height:20px}
+.notice .ntxt{flex:1;font-size:13px;color:#5A4A00;line-height:1.35}
+.notice .nbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.notice .nbtns:empty{display:none}
+.notice .nbtns .btn{padding:4px 12px;font-size:12px}
+.notice.err{border-color:#D08A8A;background:#FBECEC}
+.notice.err .nico{background:#B85252}
+.notice.err .ntxt{color:#7A1B1B}
+.notice.ok{border-color:#8FBF8F;background:#EFF9EF}
+.notice.ok .nico{background:#4E8C4E}
+.notice.ok .ntxt{color:#215821}
+
+/* report password gate */
+.lockbox{margin-top:12px;border:1px solid #C9B458;background:#FFF9DB;border-radius:3px;padding:12px;max-width:460px}
+.lockbox .lockhd{font-weight:700;color:#5A4A00;margin-bottom:8px}
+
+/* users list */
+#userlist table.data th.pm,#userlist table.data td.pm{text-align:center;width:52px}
+#userlist input[type=checkbox]{width:15px;height:15px;cursor:pointer}
+#userlist tr.me td{background:#EFF9EF}
+
+
+/* ---------- v8 additions ---------- */
+
+/* 8. qty reads centred in the invoice grid */
+.qbox input.qin{text-align:center}
+table.lines td.c_qty,table.lines th.c_qty{text-align:center}
+
+/* 3. CHECKOUT sits with the totals, not up in the rail */
+.actstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:8px;border-top:1px solid var(--ln);background:#F4FBFE}
+.actstrip .btn{flex:0 0 auto}
+.actstrip #i_save{min-width:170px}
+.actstrip .chk{margin-top:0;margin-left:auto}
+body.creditmode .actstrip{background:#FDF3F3}
+body.quotemode .actstrip{background:#FFFBEF}
+
+/* quotation styling - amber, so it is never mistaken for a bill */
+body.quotemode .doc{border-color:#C9B458}
+body.quotemode table.lines th{background:#FBF3D6;color:#6A5600;border-color:#C9B458}
+body.quotemode table.totals td:first-child{background:#FBF3D6;color:#6A5600}
+body.quotemode .nlogo{background:#C9A227}
+
+/* 6. editable category cells */
+table.data input.kin{border:1px solid #DCEEF6;background:#fff;width:100%;
+  padding:3px 5px;font:inherit;text-transform:uppercase}
+table.data input.kin:focus{background:#FFFDE7;outline:1px solid #C9B458}
+
+/* 10. labour tag in the inventory list */
+.tagsvc{display:inline-block;background:#DCEEDC;border:1px solid #8FBF8F;color:#215821;
+  border-radius:2px;padding:0 5px;font-size:10px;font-weight:700}
+
+/* job card box in the document header */
+#i_job{text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+
+
+/* ---------- v9 additions ---------- */
+
+/* 7. qty centred - this has to out-rank "table.lines td.n input" */
+table.lines td.c_qty input.qin,table.lines td.n input.qin{text-align:center}
+table.lines th.c_qty{text-align:center}
+
+/* 1. checkout + print in the bottom right of the invoice */
+.actstrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actstrip .chk{margin:0;margin-right:auto}
+.actbtns{display:flex;gap:8px;align-items:center;margin-left:auto}
+
+/* 2-5. document browser */
+.browse{background:#fff;border:1px solid var(--ln);border-radius:4px;
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  box-shadow:0 1px 3px rgba(23,60,78,.10)}
+.bhead{display:flex;align-items:center;gap:6px;background:var(--hd);color:#fff;
+  font-weight:700;font-size:12px;padding:6px 8px;letter-spacing:.4px}
+.bhead .mini{margin-left:auto;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
+.browse>input{margin:8px 8px 4px;width:calc(100% - 16px)}
+.browse>select{margin:0 8px 8px;width:calc(100% - 16px)}
+.brow2{display:flex;align-items:center;gap:8px;padding:0 8px 6px}
+.brow2 .chk{margin:0;font-size:11px}
+.brow2 .hint{margin-left:auto;font-size:11px}
+.btabwrap{overflow:auto;border-top:1px solid var(--ln);flex:1 1 auto;min-height:0}
+table.btab{width:100%;font-size:11.5px}
+table.btab th{position:sticky;top:0;z-index:1;padding:4px 6px;font-size:10.5px}
+table.btab td{padding:2px 6px;border-bottom:1px solid #EFF7FB}
+table.btab tr.bdoc td{background:#EAF6FC;border-top:1px solid #9FD0E4;cursor:pointer;padding:4px 6px}
+table.btab tr.bdoc.on td{background:#D2EBF8;box-shadow:inset 3px 0 0 var(--ttl)}
+table.btab tr.bdoc.open td{background:#FFF6DC}
+table.btab tr.bdoc.open.on td{background:#FBEFC8}
+table.btab tr.bline td{cursor:pointer;color:#333}
+table.btab tr.bline:hover td{background:#F4FBFE}
+table.btab td.qc{text-align:center}
+table.btab .bst{color:#5C7A8A;font-size:10px}
+table.btab .tagcr{background:#F7DCDC;color:#7A1B1B;border-radius:2px;padding:0 4px;font-size:9.5px;font-weight:700}
+table.btab .tagjob{background:#DCEEDC;color:#215821;border-radius:2px;padding:0 4px;font-size:9.5px;font-weight:700}
+
+
+/* 9. report menu down the left */
+.repgrid{display:grid;grid-template-columns:var(--repw,230px) 7px minmax(0,1fr);
+  gap:8px;align-items:start;margin:12px 0}
+@media (max-width:900px){.repgrid{grid-template-columns:1fr}.repgrid .vgrip{display:none}}
+.replist{background:#fff;border:1px solid var(--ln);border-radius:3px;padding:10px}
+.replist .cardhead{margin-bottom:8px}
+.rgrp{font-size:10.5px;font-weight:700;color:#5C7A8A;letter-spacing:.6px;
+  text-transform:uppercase;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid #DCEEF6}
+.rgrp:first-child{margin-top:0}
+.rbtn{display:block;width:100%;text-align:left;background:#F4FBFE;border:1px solid #DCEEF6;
+  color:#14536E;padding:6px 8px;margin-bottom:4px;border-radius:2px;cursor:pointer;font-size:12px}
+.rbtn:hover{background:#E2F3FB}
+.rbtn.on{background:var(--hd);border-color:var(--btnd);color:#fff;font-weight:700}
+.rbtn .lockico{float:right;opacity:.7}
+.repmain{margin:0}
+
+/* 10. per-screen import & export bar */
+.iobar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px;
+  padding:8px;background:#F4FBFE;border:1px solid #DCEEF6;border-radius:3px}
+.iolbl{font-size:11px;font-weight:700;color:#14536E;letter-spacing:.4px;
+  text-transform:uppercase;margin-right:4px}
+.btn.sm{padding:4px 9px;font-size:11.5px}
+
+/* 6. per-screen message strip, same look as the invoice notice */
+.smsg{display:flex;gap:8px;align-items:flex-start;border:1px solid #C9B458;background:#FFF9DB;
+  border-radius:3px;padding:8px 10px;margin:0 0 10px;font-size:13px;color:#5A4A00}
+.smsg .nico{flex:0 0 20px;height:20px;border-radius:50%;background:#C9B458;color:#fff;
+  font-weight:800;font-size:13px;text-align:center;line-height:20px}
+.smsg.err{border-color:#D08A8A;background:#FBECEC;color:#7A1B1B}
+.smsg.err .nico{background:#B85252}
+.smsg.ok{border-color:#8FBF8F;background:#EFF9EF;color:#215821}
+.smsg.ok .nico{background:#4E8C4E}
+
+
+/* ---------- v10 additions ---------- */
+
+/* 3. nothing may exceed the viewport */
+html,body{max-width:100%;overflow-x:hidden}
+.wrap,.view{max-width:100%}
+img,table{max-width:100%}
+.card{max-width:100%}
+.row.wrap>div{min-width:0}
+
+/* 6/7. legible document list: bigger type, real column widths, full height */
+table.btab{font-size:12px;table-layout:fixed;width:100%}
+table.btab col.bc_no{width:78px}
+table.btab col.bc_dt{width:74px}
+table.btab col.bc_cd{width:104px}
+table.btab col.bc_ds{width:auto}
+table.btab col.bc_qt{width:46px}
+table.btab col.bc_pr{width:74px}
+table.btab col.bc_tt{width:84px}
+table.btab th{padding:5px 6px;font-size:11px;background:var(--hd);white-space:nowrap}
+table.btab td{padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.btab tr.bdoc td{padding:5px 6px;font-size:11.5px}
+table.btab tr.bline td.bd{white-space:normal;line-height:1.25}
+.bhead{background:var(--ttl);padding:7px 9px;font-size:12.5px}
+.browse>input{margin:8px 9px 5px;width:calc(100% - 18px);font-size:12.5px}
+.brow2{padding:0 9px 7px}
+
+/* 7. code 20 chars, description 40 chars on the invoice grid */
+table.lines{table-layout:fixed}
+table.lines col.lc_code{width:22ch}
+table.lines col.lc_desc{width:auto;min-width:40ch}
+table.lines col.lc_qty{width:96px}
+table.lines col.lc_pr{width:10ch}
+table.lines col.lc_vat{width:42px}
+table.lines col.lc_vamt{width:9ch}
+table.lines col.lc_tot{width:11ch}
+table.lines col.lc_x{width:28px}
+/* with the list hidden the document gets the whole width */
+table.lines td input{font-size:13px}
+table.lines td{overflow:hidden}
+table.lines td input{width:100%;min-width:0}
+table.lines td input.din{min-width:0}
+
+/* 1. read-only lock */
+.lockbar{margin:0 0 8px;border:1px solid #D08A8A;background:#FBECEC;color:#7A1B1B;
+  border-radius:3px;padding:8px 10px;font-size:12.5px;line-height:1.35}
+.lockbar.over{border-color:#C9B458;background:#FFF9DB;color:#5A4A00}
+body.readonly table.lines td input,body.readonly table.lines .qb,
+body.readonly table.lines .vbtn,body.readonly table.lines .mini.x{
+  background:#F4F4F4;color:#8A8A8A;pointer-events:none}
+body.readonly .doctitle::after{content:" \1F512";font-size:16px;opacity:.55}
+
+/* 8. keyboard help + disabled state that actually looks disabled */
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
+.btn:disabled:hover{filter:grayscale(.5)}
+table.keys{width:auto}
+table.keys td{border-bottom:1px solid #EFF7FB;padding:3px 10px 3px 0;font-size:12.5px}
+table.keys td.kk{width:110px}
+kbd{display:inline-block;background:#EAF6FC;border:1px solid #9FD0E4;border-bottom-width:2px;
+  border-radius:3px;padding:1px 6px;font:600 11.5px "Consolas",monospace;color:#14536E}
+
+/* 10. a calmer, more finished feel */
+body{background:#EEF5F9}
+.tab{transition:background .12s ease}
+.card{box-shadow:0 1px 2px rgba(23,60,78,.07)}
+.cardhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+table.data tbody tr:hover td{background:#F4FBFE}
+table.data tr.tot td{border-top:2px solid var(--ln)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(46,127,168,.35);outline-offset:-1px}
+table.lines td input:focus{background:#FFFDE7}
+.btn{transition:filter .12s ease}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:#B9D9E8;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#9FD0E4}
+::-webkit-scrollbar-track{background:#F0F7FB}
+@media print{.rail,.browse,.actstrip,.posmode{display:none !important}}
+
+
+/* 14. column resize grips */
+table.lines thead th{position:relative}
+.colgrip{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;
+  z-index:3;-webkit-user-select:none;user-select:none}
+.colgrip:hover{background:rgba(255,255,255,.55)}
+body.colsizing{cursor:col-resize;-webkit-user-select:none;user-select:none}
+body.colsizing table.lines{pointer-events:none}
+
+
+/* 8. job card status chips */
+.jst{display:inline-block;border-radius:2px;padding:1px 6px;font-size:10.5px;font-weight:700;
+  letter-spacing:.3px;white-space:nowrap}
+.jst.sBOOKED{background:#E4EEF6;color:#24567A;border:1px solid #A9C6DC}
+.jst.sINPROGRESS{background:#FBF3D6;color:#6A5600;border:1px solid #C9B458}
+.jst.sAWAITINGPARTS{background:#F7E3D6;color:#7A3E12;border:1px solid #D9A87C}
+.jst.sREADY{background:#DCEEDC;color:#215821;border:1px solid #8FBF8F}
+.jst.sINVOICED{background:#ECECEC;color:#5A5A5A;border:1px solid #C6C6C6}
+
+
+/* 10. cash-up drawer count */
+.cashup{margin-top:14px;border:1px solid var(--ln);background:#F7FCFE;border-radius:3px;
+  padding:12px;max-width:480px}
+.cashup .cuhd{font-weight:700;color:#14536E;margin-bottom:8px;letter-spacing:.3px;
+  text-transform:uppercase;font-size:11.5px}
+table.cu td{padding:5px 8px}
+input.cui{width:120px;text-align:right;font-variant-numeric:tabular-nums}
+
+
+/* 9. backup destination chooser */
+.chbox{margin:8px 0;padding:10px;border:1px solid #C9B458;background:#FFF9DB;
+  border-radius:3px;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.chbox .chq{flex:1 0 100%;font-weight:700;color:#5A4A00;font-size:12.5px;margin-bottom:2px}
+
+/* ---- 9. in-app confirm ---- */
+.mbox.narrow{max-width:420px}
+.mbox.wide{max-width:1000px;width:96vw}
+.ktxt{padding:4px 2px 2px;font-size:13px;color:#123}
+.ktxt p{margin:0 0 8px}
+.ktxt p:last-child{margin-bottom:0}
+#modal6 .browse{border:0;flex:1 1 auto;min-height:0;max-height:none}
+#modal6 .bhead{border-radius:0}
+
+/* ---- 3. Excel-like grids: nothing wraps, every column can be dragged ---- */
+table.data{table-layout:auto}
+table.data.grid th,table.data.grid td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-right:1px solid #DCEEF6;max-width:520px}
+table.data.grid th{position:relative;border-right:1px solid rgba(255,255,255,.28);
+  user-select:none;-webkit-user-select:none}
+table.data.grid th:last-child,table.data.grid td:last-child{border-right:0}
+table.data.grid td.n,table.data.grid th.n{font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto}
+table.data.grid th .colgrip{position:absolute;top:0;right:-3px;width:7px;height:100%;
+  cursor:col-resize;z-index:3}
+table.data.grid th .colgrip:hover{background:rgba(255,255,255,.5)}
+body.colsizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
+
+/* ---------------- 6. settings ---------------- */
+.sethead h2{margin:2px 0 2px;color:#14536E;font:800 20px/1.2 "Segoe UI",Arial;letter-spacing:.6px}
+.sethead p{margin:0 0 12px}
+.settabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--ln);padding-bottom:0;margin-bottom:2px}
+.stab{background:#E7F4FA;border:1px solid #9FD0E4;border-bottom:0;color:#14536E;cursor:pointer;
+  font:700 11px/1 "Segoe UI",Arial;letter-spacing:.9px;padding:10px 14px;border-radius:6px 6px 0 0}
+.stab:hover{background:#F4FBFE}
+.stab.on{background:#fff;color:#0E3A4F;box-shadow:0 -2px 0 var(--hd) inset;position:relative;top:1px}
+.setpane{display:none}
+.setpane.on{display:block}
+.setpane .card{margin:12px 0}
+.subhd{margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid #DCEEF6;
+  color:#2E7FA8;font:700 10.5px/1 "Segoe UI",Arial;letter-spacing:1.2px;
+  display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.subhd:first-of-type{margin-top:4px}
+/* buttons in their own row, wrapping properly - they used to sit on top of each other */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.btnrow .btn{flex:0 0 auto;text-align:center}
+.note{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:#3B6C82;
+  background:#F4FBFE;border-left:3px solid #9FD0E4;padding:8px 10px;border-radius:0 3px 3px 0}
+.savebar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;
+  background:rgba(191,228,245,.94);border-top:1px solid var(--ln);padding:10px 2px;margin-top:6px}
+.chbox{margin-top:10px;background:#F4FBFE;border:1px solid #9FD0E4;border-radius:4px;padding:10px}
+.chbox .chq{font-weight:700;color:#14536E;margin-bottom:8px;font-size:12.5px}
+
+.lockbar.busy{background:#FFF1E0;border-color:#E0B072;color:#7A4A00}
+
+/* ---------------- v13: buttons must never sit on top of each other ----------------
+   The old markup used style="flex:0", which is flex:0 1 0% - grow off but SHRINK ON
+   with a zero basis, so every wrapper collapsed to nothing and the buttons piled up
+   at the right-hand edge. Nothing in a button row may shrink, and every row wraps. */
+.nogrow{flex:0 0 auto}
+.row{flex-wrap:wrap;row-gap:8px}
+.row>*{flex-shrink:0}
+.row .grow,.row .growable{flex-shrink:1}
+.btn,.act2,.stab,.tab{white-space:nowrap}
+.iobar{row-gap:7px}
+.iobar .btn{flex:0 0 auto}
+table.data th.act,table.data td.act{white-space:nowrap}
+/* action buttons in a list row keep their own space */
+table.data td.act{text-align:right}
+table.data.grid td.act{overflow:visible}
+
+/* ---------------- v13: dialogs ----------------
+   A dialog taller than the window must scroll, and its buttons must stay reachable. */
+.modal{z-index:200;overflow:auto;align-items:flex-start}
+.mbox{max-height:92vh;display:flex;flex-direction:column;margin:auto}
+.mbox>.frm,.mbox>.ktxt,.mbox>#joblist,.mbox .btabwrap{overflow:auto}
+.mhead{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mbox>.row.right{position:sticky;bottom:0;background:#fff;padding-top:10px;
+  border-top:1px solid #E6F3FA;margin-top:6px}
+
+.impmode{margin-top:10px;padding:9px 10px;background:#fff;border:1px solid #9FD0E4;border-radius:4px}
+.impmode .chk{display:block;margin:5px 0;font-size:12.5px}
+.warn2{color:#A06A00}
+
+/* ---------------- 6. stock panel on the till ---------------- */
+.lathead{margin-top:12px;padding:7px 9px;background:var(--hd);color:#fff;border-radius:6px 6px 0 0;
+  font:700 10px/1.4 "Segoe UI",Arial;letter-spacing:1.2px;display:flex;justify-content:space-between;
+  align-items:center;gap:8px}
+.mini.ghost{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);color:#fff}
+.stkfind{width:100%;border-radius:0;border-top:0;font-size:12px}
+.latwrap{background:#fff;border:1px solid var(--ln);border-top:0;
+  max-height:52vh;overflow:auto}
+.stkfoot{font-size:10.5px;color:#3B6C82;padding:4px 2px;border-top:1px solid var(--ln)}
+button.stk{display:grid;grid-template-columns:1fr auto;gap:0 6px;width:100%;text-align:left;
+  background:#fff;border:0;border-bottom:1px solid #E9F4FA;padding:5px 8px;cursor:pointer}
+button.stk:hover{background:#EAF6FC}
+.scode{font:700 11.5px/1.3 "Segoe UI",Arial;color:#14536E}
+.sprice{font:700 11.5px/1.3 "Segoe UI",Arial;color:#0b3d5c;text-align:right;
+  font-variant-numeric:tabular-nums}
+.sdesc{font-size:10.5px;color:#3B6C82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soh{font:600 10px/1.4 "Segoe UI",Arial;color:#1E6B1E;text-align:right}
+button.stk.out .soh{color:var(--rd)}
+button.stk.svc .soh{color:#6A5600}
+
+/* ---------------- 1. searchable customer ---------------- */
+.cusbox .row{gap:6px;align-items:center}
+.cusbox #i_cusfind{flex:1 1 auto;min-width:0}
+.cusbox #i_cust{width:100%;margin-top:5px}
+.cushits{position:relative;background:#fff;border:1px solid #6FB3CE;border-radius:3px;
+  margin-top:3px;max-height:190px;overflow:auto;font-size:12px;z-index:5}
+.cushits div{padding:4px 7px;cursor:pointer;border-bottom:1px solid #EAF6FA}
+.cushits div:hover{background:#EAF6FC}
+/* 2. job card number sits with its + button */
+.jobcell{display:flex;gap:4px;align-items:center;min-width:0}
+.jobcell input,.jobcell select{min-width:0;flex:1 1 auto}
+#i_job::placeholder{color:#A8C6D6;font-style:italic}
+
+/* 7. the document ends where the work ends - no padded-out white space */
+.doc .docfoot{margin-top:0}
+table.lines{margin-bottom:0}
+
+/* ---------------- 4. width handles between panels ---------------- */
+.vgrip{align-self:stretch;min-height:120px;border-radius:4px;cursor:col-resize;
+  background:linear-gradient(90deg,transparent 2px,#B9DCEB 2px,#B9DCEB 5px,transparent 5px)}
+.vgrip:hover{background:linear-gradient(90deg,transparent 1px,var(--hd) 1px,var(--hd) 6px,transparent 6px)}
+body.colsizing .vgrip{background:linear-gradient(90deg,transparent 1px,var(--hd) 1px,var(--hd) 6px,transparent 6px)}
+@media print{.vgrip{display:none !important}}
+
+/* ---------------- 2/3. footer toast: never changes the layout ----------------
+   The wrapper is zero-height, so the message floating inside it cannot push the
+   document panel down the way the old notice box did. */
+.toastwrap{position:relative;height:0;overflow:visible}
+.toast{position:absolute;left:10px;right:10px;bottom:2px;z-index:40;
+  display:flex;gap:8px;align-items:center;
+  border:1px solid #C9B458;background:#FFFBEA;color:#5A4A00;
+  border-radius:4px;padding:7px 10px;font-size:12.5px;
+  box-shadow:0 2px 8px rgba(23,60,78,.16);
+  animation:toastin .18s ease-out}
+.toast[hidden]{display:none}
+.toast.out{opacity:0;transition:opacity .45s ease}
+.toast .tico{flex:0 0 18px;height:18px;border-radius:50%;background:#C9B458;color:#fff;
+  font:800 12px/18px "Segoe UI",Arial;text-align:center}
+.toast .ttxt{flex:1;min-width:0}
+.toast.ok{border-color:#7FBF7F;background:#F1FAF1;color:#1E6B1E}
+.toast.ok .tico{background:#3E9A3E}
+.toast.err{border-color:#D08A8A;background:#FDF3F3;color:#8A1B1B}
+.toast.err .tico{background:#B32020}
+@keyframes toastin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media print{.toast,.toastwrap{display:none !important}}
+
+/* ---------------- 1. movable, resizable dialog ---------------- */
+#modal6 .mbox{max-width:1100px;height:min(86vh,760px)}
+#modal6 .btabwrap{flex:1 1 auto;min-height:220px}
+.mbox.movable{position:relative}
+.mhead.draghandle{cursor:move;user-select:none;-webkit-user-select:none}
+.mhbtns{display:flex;gap:5px;margin-left:auto}
+.dlggrip{position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;
+  background:linear-gradient(135deg,transparent 45%,#9FD0E4 45%,#9FD0E4 58%,transparent 58%,
+    transparent 68%,#9FD0E4 68%,#9FD0E4 81%,transparent 81%)}
+.dlggrip:hover{background:linear-gradient(135deg,transparent 42%,var(--hd) 42%,var(--hd) 60%,transparent 60%,
+    transparent 66%,var(--hd) 66%,var(--hd) 84%,transparent 84%)}
+body.dlgmoving{user-select:none;-webkit-user-select:none;cursor:default}
+body.dlgmoving .modal{cursor:default}
+
+/* ---------------- 4. company banner where the Till selector used to be ---------------- */
+.cohdr{display:flex;align-items:center;gap:14px;justify-content:space-between;
+  background:linear-gradient(90deg,#12475F 0%,#1B6485 100%);color:#fff;
+  border-radius:5px;padding:9px 14px;margin-bottom:10px}
+.cotxt{min-width:0}
+.coname{font:800 17px/1.2 "Segoe UI",Arial;letter-spacing:.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.codet{font-size:11.5px;color:#CFE6F1;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cometa{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.tillbadge{background:#fff;color:#0E3A4F;border-radius:3px;padding:4px 9px;
+  font:700 10px/1 "Segoe UI",Arial;letter-spacing:1.1px}
+.tillbadge.ws{background:#C9A227;color:#3A2E00}
+.cometa .hint{color:#CFE6F1}
+body.creditmode .cohdr{background:linear-gradient(90deg,#7A1F1F 0%,#A83232 100%)}
+body.quotemode .cohdr{background:linear-gradient(90deg,#6A5600 0%,#8A6D00 100%)}
+@media print{.cohdr{display:none !important}}
+
+/* ---------------- 6. document action bar ---------------- */
+.docbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;
+  background:#fff;border:1px solid var(--ln);border-radius:5px;padding:9px 11px}
+.dbleft,.dbright{display:flex;gap:10px;flex-wrap:wrap}
+.btn.big{padding:9px 18px;font-size:13px;font-weight:700;letter-spacing:.6px}
+.btn.warn{background:#E8760F;border-color:#C9640B;color:#fff}
+.btn.warn:hover{background:#F08A28}
+.dbright .btn.big{min-width:96px;font-size:15px}
+@media print{.docbar{display:none !important}}
+
+/* ---------------- 8. inventory pager ---------------- */
+.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 2px}
+.pager .pgnow{font:700 12px/1 "Segoe UI",Arial;color:#14536E;padding:0 4px}
+.pager .chk{margin:0 0 0 auto;font-size:11.5px}
+.btn.sm{padding:4px 9px;font-size:11.5px}
+/* ---------------- 9. the row buttons stay in view ----------------
+   The table is wider than the pane, so the last column used to scroll off to the right. */
+table.data th.act,table.data td.act{position:sticky;right:0;z-index:2;
+  box-shadow:-6px 0 6px -4px rgba(23,60,78,.18)}
+table.data td.act{background:#fff}
+table.data tr:nth-child(even) td.act{background:#F7FBFD}
+table.data th.act{background:var(--hd)}
+table.data td.act .act2{margin-left:3px}
+
+/* ---------------- 11. cloud status light ---------------- */
+.cloudlight{display:block;border-radius:3px;padding:4px 7px;margin-bottom:6px;
+  font:700 9px/1.3 "Segoe UI",Arial;letter-spacing:.7px;text-align:center;cursor:default}
+.cloudlight.off{background:rgba(255,255,255,.14);color:#9FC4D4}
+.cloudlight.good{background:#1E6B1E;color:#fff}
+.cloudlight.bad{background:#8A4B00;color:#FFE6C7}
+.cloudlight.busy{background:#0E5E80;color:#CFE6F1}
+#cl_sql .note{margin-top:0}
+
+/* ---------- v15 ---------- */
+/* 3. a set of remembered widths switches the table to a fixed layout, which is the
+   only way a column can actually be dragged narrower than its contents */
+table.data.grid.fixw{table-layout:fixed}
+/* 7. sortable report headings */
+table.data.sortable th{cursor:pointer;user-select:none}
+table.data.sortable th:hover{filter:brightness(1.12)}
+table.btab th[data-bsort]{cursor:pointer;user-select:none}
+table.btab th[data-bsort]:hover{filter:brightness(1.12)}
+.sarw{margin-left:5px;font-size:10px;opacity:.9}
+/* 2. the two category blocks, side by side like the sketch */
+.katgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;
+  align-items:start;margin-bottom:10px}
+@media (max-width:900px){.katgrid{grid-template-columns:minmax(0,1fr)}}
+.katblk{border:1px solid var(--ln);border-radius:5px;padding:8px 10px 10px;background:#FAFCFE}
+.katblkh{font:800 11.5px/1.4 "Segoe UI",Arial;letter-spacing:.5px;color:#14536E;
+  text-transform:uppercase;margin-bottom:6px}
+#katlist select.kin{width:100%}

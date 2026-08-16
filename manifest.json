@@ -1,0 +1,19 @@
+{
+  "name": "Galaxy Spares Till",
+  "short_name": "Galaxy Till",
+  "description": "Counter sales, workshop job cards, invoicing and stock for Galaxy Spares.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#FFFFFF",
+  "theme_color": "#14536E",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garage Shop — Data Viewer</title>
+<style>
+:root{--hd:#2E7FA8;--ttl:#1C6C93;--ln:#7FBFD8;--thbg:#CFE9F5}
+*{box-sizing:border-box}
+body{margin:0;font:13px "Segoe UI",Arial;background:#EAF4F9;color:#173C4E}
+h1{margin:0;font-size:18px;color:#fff}
+.top{background:var(--ttl);padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top .sub{color:#CFE9F5;font-size:12px}
+.wrap{padding:14px;max-width:1500px;margin:0 auto}
+.drop{border:2px dashed var(--ln);background:#fff;border-radius:4px;padding:26px;text-align:center;color:#4A7286}
+.drop.over{background:#E2F3FB;border-color:var(--ttl)}
+.btn{background:var(--hd);border:1px solid #24678A;color:#fff;padding:7px 12px;border-radius:3px;cursor:pointer;font:inherit}
+.btn.sec{background:#EAF6FC;border-color:#9FD0E4;color:#14536E}
+.btn:hover{filter:brightness(.96)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+.tab{background:#fff;border:1px solid #DCEEF6;color:#14536E;padding:6px 12px;border-radius:3px;cursor:pointer;font:inherit}
+.tab.on{background:var(--hd);border-color:#24678A;color:#fff;font-weight:700}
+.card{background:#fff;border:1px solid var(--ln);border-radius:3px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,select{border:1px solid #9FD0E4;border-radius:2px;padding:5px 7px;font:inherit}
+input[type=search]{min-width:260px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{background:var(--hd);color:#fff;text-align:left;padding:6px 8px;font-size:11.5px;position:sticky;top:0}
+td{border-bottom:1px solid #DCEEF6;padding:4px 8px}
+tr:nth-child(even) td{background:#F7FCFE}
+td.n,th.n{text-align:right}td.c,th.c{text-align:center}
+.tw{max-height:70vh;overflow:auto;border:1px solid #DCEEF6}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.k{background:#fff;border:1px solid var(--ln);border-radius:3px;padding:9px 14px;min-width:150px}
+.k b{display:block;font-size:19px;color:var(--ttl)}
+.k span{font-size:11px;color:#5C7A8A;text-transform:uppercase;letter-spacing:.5px}
+.muted{color:#5C7A8A}
+.doc td{background:#EAF6FC !important;font-weight:600}
+.tag{border-radius:2px;padding:0 5px;font-size:10px;font-weight:700}
+.tag.cr{background:#F7DCDC;color:#7A1B1B}.tag.qu{background:#FBF3D6;color:#6A5600}
+.tag.job{background:#DCEEDC;color:#215821}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Garage Shop &mdash; Data Viewer</h1>
+  <span class="sub" id="src">No file loaded</span>
+  <span style="margin-left:auto"></span>
+  <button class="btn sec" id="pick">Open garage-shop.json</button>
+  <button class="btn sec" id="csv">Export this table to CSV</button>
+</div>
+<div class="wrap">
+  <div id="drop" class="drop">
+    Drag <b>garage-shop.json</b> here, or press <b>Open garage-shop.json</b>.<br>
+    <span class="muted">Read-only. Nothing you do here changes the till.</span>
+  </div>
+  <div id="app" hidden>
+    <div class="kpi" id="kpi"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card">
+      <div class="row">
+        <input type="search" id="q" placeholder="Search anything in this table&hellip;">
+        <span id="from_w" hidden>From <input type="date" id="from"></span>
+        <span id="to_w" hidden>To <input type="date" id="to"></span>
+        <span class="muted" id="count"></span>
+      </div>
+      <div class="tw"><table id="tab"></table></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="f" accept=".json" hidden>
+<script>
+var DB=null,VIEW='docs',rowsNow=[],headNow=[];
+function $(s){return document.querySelector(s);}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function num(v){v=parseFloat(String(v==null?0:v).replace(/[^0-9.\-]/g,''));return isNaN(v)?0:v;}
+function f2(n,g){ /* same dot-decimal rule as the till */
+  var v=num(n),neg=v<0;v=Math.abs(Math.round(v*100)/100);
+  var w=Math.floor(v),c=Math.round((v-w)*100);if(c===100){w+=1;c=0;}
+  var ws=String(w);
+  if(g!==false){var o='',k=0;for(var i=ws.length-1;i>=0;i--){o=ws.charAt(i)+o;if(++k%3===0&&i>0)o=','+o;}ws=o;}
+  return (neg?'-':'')+ws+'.'+(c<10?'0':'')+c;
+}
+function q0(n){var v=Math.round(num(n)*100)/100;return String(v);}
+function cust(id){for(var i=0;i<DB.customers.length;i++)if(DB.customers[i].id===id)return DB.customers[i];return null;}
+function item(id){for(var i=0;i<DB.items.length;i++)if(DB.items[i].id===id)return DB.items[i];return null;}
+function isCr(v){return String(v.pay||'').toUpperCase()==='CREDIT RETURN';}
+function isQu(v){return String(v.doc||'INVOICE').toUpperCase()==='QUOTATION';}
+function sign(v){return isCr(v)?-1:1;}
+function docWord(v){return isCr(v)?'CREDIT NOTE':(isQu(v)?'QUOTATION':'INVOICE');}
+function pad(n,w){n=String(num(n));w=Math.max(1,num(w)||6);while(n.length<w)n='0'+n;return n;}
+function docNo(v){
+  var c=DB.cfg||{};
+  if(isCr(v))return (c.cpre||'')+pad(v.no,c.cpad);
+  if(isQu(v))return (c.qpre===undefined?'QU-':c.qpre)+pad(v.no,c.qpad||6);
+  return (c.ipre||'')+pad(v.no,c.ipad);
+}
+function lineTot(v,l){
+  var c=DB.cfg||{},gross=Math.round(num(l.qty)*num(l.price)*100)/100;
+  var on=(c.taxon==='Y'&&num(c.taxpc)>0&&String(l.vat||'Y').toUpperCase()!=='N');
+  if(!on)return gross;
+  return (c.incl==='Y')?gross:Math.round(gross*(1+num(c.taxpc)/100)*100)/100;
+}
+var VIEWS=[
+  {k:'docs',   n:'Documents & lines'},
+  {k:'invall', n:'Invoices'},
+  {k:'quotes', n:'Quotations'},
+  {k:'credits',n:'Credit notes'},
+  {k:'jobs',   n:'Job cards'},
+  {k:'lines',  n:'Sales lines'},
+  {k:'items',  n:'Inventory'},
+  {k:'custs',  n:'Customers'},
+  {k:'cats',   n:'Categories'},
+  {k:'recs',   n:'Stock receipts'},
+  {k:'users',  n:'Users'}
+];
+function load(txt,name){
+  var o=JSON.parse(txt);
+  DB=(o&&o.db)?o.db:o;
+  if(!DB||!DB.items){alert('That file does not look like a Garage Shop data file.');return;}
+  DB.invoices=DB.invoices||[];DB.customers=DB.customers||[];DB.items=DB.items||[];
+  DB.cats=DB.cats||[];DB.receipts=DB.receipts||[];DB.users=DB.users||[];
+  $('#src').textContent=name+(o.saved?'  ·  saved '+String(o.saved).slice(0,19).replace('T',' '):'');
+  $('#drop').hidden=true;$('#app').hidden=false;
+  buildTabs();kpis();draw();
+}
+function buildTabs(){
+  $('#tabs').innerHTML=VIEWS.map(function(v){
+    return '<button class="tab'+(v.k===VIEW?' on':'')+'" data-v="'+v.k+'">'+v.n+'</button>';}).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'),function(b){
+    b.onclick=function(){VIEW=b.getAttribute('data-v');buildTabs();draw();};});
+}
+function kpis(){
+  var inv=0,cr=0,qu=0,sales=0,owing=0,stock=0,i;
+  for(i=0;i<DB.invoices.length;i++){var v=DB.invoices[i];
+    if(isQu(v)){qu++;continue;}
+    if(isCr(v))cr++;else inv++;
+    sales+=num(v.total)*sign(v);
+    var d=num(v.total)-num(v.paid);if(!isCr(v)&&d>0.005)owing+=d;}
+  for(i=0;i<DB.items.length;i++){var t=DB.items[i];
+    if(String(t.type||'STOCK').toUpperCase()==='SERVICE')continue;
+    stock+=num(t.qty)*num(t.cost);}
+  $('#kpi').innerHTML=
+    k('Invoices',inv)+k('Credit notes',cr)+k('Quotations',qu)+
+    k('Net sales',f2(sales))+k('Outstanding',f2(owing))+
+    k('Stock at cost',f2(stock))+k('Items',DB.items.length)+k('Customers',DB.customers.length);
+}
+function k(l,v){return '<div class="k"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>';}
+function build(){
+  var H=[],R=[],i,j;
+  var dated=(VIEW==='docs'||VIEW==='invall'||VIEW==='quotes'||VIEW==='credits'||VIEW==='lines'||VIEW==='jobs'||VIEW==='recs');
+  $('#from_w').hidden=!dated;$('#to_w').hidden=!dated;
+  var fr=$('#from').value,to=$('#to').value;
+  function inRange(d){return (!dated)||((!fr||d>=fr)&&(!to||d<=to));}
+  function docFilter(v){
+    if(VIEW==='invall')return !isQu(v)&&!isCr(v);
+    if(VIEW==='quotes')return isQu(v);
+    if(VIEW==='credits')return isCr(v);
+    return true;
+  }
+  if(VIEW==='docs'){
+    H=['Doc no','Type','Date','Job card','Code','Description','Qty','Unit pr','Ext. total','Customer','Status'];
+    for(i=0;i<DB.invoices.length;i++){
+      var v=DB.invoices[i];if(!inRange(v.date))continue;
+      var c=cust(v.cust),sg=sign(v);
+      R.push({_doc:1,cells:[docNo(v),docWord(v),v.date,String(v.job||''),'','','','',f2(num(v.total)*sg),
+        c?c.name:'',v.status||'']});
+      for(j=0;j<(v.lines||[]).length;j++){var l=v.lines[j];
+        R.push({cells:['','','','',l.code,l.desc,q0(num(l.qty)*sg),f2(l.price),
+          f2(lineTot(v,l)*sg),'','']});}
+    }
+  }else if(VIEW==='invall'||VIEW==='quotes'||VIEW==='credits'){
+    H=['Doc no','Date','Job card','Customer','Lines','Subtotal','Tax','Total','Paid','Outstanding','Status','Served by'];
+    for(i=0;i<DB.invoices.length;i++){
+      var v2=DB.invoices[i];if(!docFilter(v2)||!inRange(v2.date))continue;
+      var c2=cust(v2.cust),s2=sign(v2),d2=num(v2.total)-num(v2.paid);
+      R.push({cells:[docNo(v2),v2.date,String(v2.job||''),c2?c2.name:'',(v2.lines||[]).length,
+        f2(num(v2.sub)*s2),f2(num(v2.tax)*s2),f2(num(v2.total)*s2),f2(num(v2.paid)*s2),
+        isQu(v2)?'':f2(d2>0?d2:0),v2.status||'',String(v2.savedBy||'')]});
+    }
+  }else if(VIEW==='jobs'){
+    H=['Job card','Doc no','Type','Date','Customer','Vehicle','Labour','Parts','Total','Status'];
+    for(i=0;i<DB.invoices.length;i++){
+      var v3=DB.invoices[i];if(!String(v3.job||'').trim()||!inRange(v3.date))continue;
+      var c3=cust(v3.cust)||{},s3=sign(v3),lab=0,par=0;
+      for(j=0;j<(v3.lines||[]).length;j++){var l3=v3.lines[j],t3=lineTot(v3,l3)*s3,it3=item(l3.item);
+        if(it3&&String(it3.type||'STOCK').toUpperCase()==='SERVICE')lab+=t3;else par+=t3;}
+      R.push({cells:[String(v3.job),docNo(v3),docWord(v3),v3.date,c3.name||'',c3.veh||'',
+        f2(lab),f2(par),f2(num(v3.total)*s3),v3.status||'']});
+    }
+    R.sort(function(a,b){return String(a.cells[0]).localeCompare(String(b.cells[0]));});
+  }else if(VIEW==='lines'){
+    H=['Doc no','Type','Date','Job card','Code','Description','Qty','Unit pr','VAT','Ext. total','Customer'];
+    for(i=0;i<DB.invoices.length;i++){
+      var v4=DB.invoices[i];if(isQu(v4)||!inRange(v4.date))continue;
+      var c4=cust(v4.cust),s4=sign(v4);
+      for(j=0;j<(v4.lines||[]).length;j++){var l4=v4.lines[j];
+        R.push({cells:[docNo(v4),docWord(v4),v4.date,String(v4.job||''),l4.code,l4.desc,
+          q0(num(l4.qty)*s4),f2(l4.price),String(l4.vat||'Y').toUpperCase(),
+          f2(lineTot(v4,l4)*s4),c4?c4.name:'']});}
+    }
+  }else if(VIEW==='items'){
+    H=['Code','Description','Type','Category','Sub-category','Cost','Sell','Margin','On hand','Reorder at','Stock value'];
+    for(i=0;i<DB.items.length;i++){var t=DB.items[i],svc=String(t.type||'STOCK').toUpperCase()==='SERVICE';
+      R.push({cells:[t.code,t.desc,svc?'LABOUR':'STOCK',t.cat||'',t.sub||'',f2(t.cost),f2(t.sell),
+        num(t.sell)?Math.round((num(t.sell)-num(t.cost))/num(t.sell)*100)+'%':'',
+        svc?'':q0(t.qty),svc?'':q0(t.min),svc?'':f2(num(t.qty)*num(t.cost))]});}
+  }else if(VIEW==='custs'){
+    H=['Name','Address','Town / City','Phone','Email','Vehicle','Docs','Total','Outstanding'];
+    for(i=0;i<DB.customers.length;i++){var c5=DB.customers[i],n5=0,t5=0,o5=0;
+      for(j=0;j<DB.invoices.length;j++){var v5=DB.invoices[j];
+        if(v5.cust!==c5.id||isQu(v5))continue;n5++;t5+=num(v5.total)*sign(v5);
+        var d5=num(v5.total)-num(v5.paid);if(!isCr(v5)&&d5>0.005)o5+=d5;}
+      R.push({cells:[c5.name,c5.addr||'',c5.town||'',c5.phone||'',c5.email||'',c5.veh||'',n5,f2(t5),f2(o5)]});}
+  }else if(VIEW==='cats'){
+    H=['Category','Sub-category','Items'];
+    for(i=0;i<DB.cats.length;i++){var kk=DB.cats[i],n6=0;
+      for(j=0;j<DB.items.length;j++)
+        if(String(DB.items[j].cat||'').toUpperCase()===String(kk.cat||'').toUpperCase()&&
+           String(DB.items[j].sub||'').toUpperCase()===String(kk.sub||'').toUpperCase())n6++;
+      R.push({cells:[kk.cat,kk.sub,n6]});}
+  }else if(VIEW==='recs'){
+    H=['Voucher','Date','Supplier','Code','Qty','Unit cost','Line value','Received by','Note'];
+    for(i=0;i<DB.receipts.length;i++){var g=DB.receipts[i];if(!inRange(g.date))continue;
+      R.push({cells:[g.vno,g.date,g.supp||'',g.code,q0(g.qty),f2(g.cost),f2(g.value),
+        String(g.by||''),g.note||'']});}
+  }else if(VIEW==='users'){
+    H=['Name','Role','PIN'];
+    for(i=0;i<DB.users.length;i++)
+      R.push({cells:[DB.users[i].name,String(DB.users[i].role||'').toUpperCase(),'••••']});
+  }
+  return {H:H,R:R};
+}
+function draw(){
+  if(!DB)return;
+  var b=build(),H=b.H,R=b.R;
+  var q=($('#q').value||'').toLowerCase();
+  if(q){
+    if(VIEW==='docs'){
+      var keep=[],cur=null,hit=false;
+      for(var i=0;i<R.length;i++){
+        if(R[i]._doc){
+          if(cur&&hit)keep=keep.concat(cur);
+          cur=[R[i]];hit=R[i].cells.join(' ').toLowerCase().indexOf(q)>=0;
+        }else if(cur){
+          cur.push(R[i]);
+          if(R[i].cells.join(' ').toLowerCase().indexOf(q)>=0)hit=true;
+        }
+      }
+      if(cur&&hit)keep=keep.concat(cur);
+      R=keep;
+    }else{
+      R=R.filter(function(r){return r.cells.join(' ').toLowerCase().indexOf(q)>=0;});
+    }
+  }
+  headNow=H;rowsNow=R;
+  var numCol={};
+  H.forEach(function(h,i){if(/qty|pr$|price|total|cost|sell|value|paid|outstanding|tax|subtotal|margin|labour|parts|items|docs|lines|reorder/i.test(h))numCol[i]=1;});
+  var html='<thead><tr>'+H.map(function(h,i){
+    return '<th'+(numCol[i]?' class="n"':'')+'>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>';
+  for(var r=0;r<R.length&&r<3000;r++){
+    html+='<tr'+(R[r]._doc?' class="doc"':'')+'>'+R[r].cells.map(function(c,i){
+      return '<td'+(numCol[i]?' class="n"':'')+'>'+esc(c)+'</td>';}).join('')+'</tr>';
+  }
+  $('#tab').innerHTML=html+'</tbody>';
+  $('#count').textContent=R.length+' row'+(R.length===1?'':'s')+(R.length>3000?' (showing 3000)':'');
+}
+$('#q').addEventListener('input',draw);
+$('#from').addEventListener('change',draw);
+$('#to').addEventListener('change',draw);
+$('#pick').onclick=function(){$('#f').click();};
+$('#f').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var rd=new FileReader();rd.onload=function(){try{load(rd.result,f.name);}catch(x){alert('Could not read that file: '+x.message);}};
+  rd.readAsText(f);
+});
+var dz=$('#drop');
+['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){
+  e.preventDefault();dz.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){
+  e.preventDefault();dz.classList.remove('over');});});
+dz.addEventListener('drop',function(e){
+  var f=e.dataTransfer.files[0];if(!f)return;
+  var rd=new FileReader();rd.onload=function(){try{load(rd.result,f.name);}catch(x){alert('Could not read that file: '+x.message);}};
+  rd.readAsText(f);
+});
+dz.addEventListener('click',function(){$('#f').click();});
+$('#csv').onclick=function(){
+  if(!rowsNow.length)return;
+  function cell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  var out=[headNow.map(cell).join(',')];
+  rowsNow.forEach(function(r){out.push(r.cells.map(cell).join(','));});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([out.join('\r\n')],{type:'text/csv'}));
+  a.download='garage-shop-'+VIEW+'.csv';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+};
+</script>
+</body>
+</html>
