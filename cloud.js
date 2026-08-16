@@ -314,6 +314,23 @@ function upsert(tbl,rows,pk){
     {method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
      body:JSON.stringify(rows)});
 }
+/* ---------------- pushing real deletions ----------------
+   Removing a row from the local array (a category, an item, "clear everything")
+   was never actually told to the cloud - push() only ever looks at what is
+   CURRENTLY in the array, so a row that is gone locally is invisible to it and
+   simply sits alive in Supabase. The very next pull, from this till or another
+   one, downloads it again as if it had never been deleted. This builds the
+   full row (still needed for a Postgres upsert - a bare id is not enough) with
+   deleted:true and sends that, the same way a normal save does, just with the
+   flag flipped. Call this with the FULL rows BEFORE clearing them locally. */
+function pushDeleted(kind,rows){
+  if(!on()||!rows||!rows.length)return Promise.resolve();
+  var m=MAPS[kind];
+  var payload=rows.map(function(r){var o=m.out(r);o.deleted=true;return o;});
+  var CH=400,chunks=[],i;
+  for(i=0;i<payload.length;i+=CH)chunks.push(payload.slice(i,i+CH));
+  return chunks.reduce(function(p,c){return p.then(function(){return upsert(m.tbl,c,m.pk);});},Promise.resolve());
+}
 
 /* ---------------- reconciling items built before this till ever connected ----------------
    If this till already had its own item list before signing in to the cloud (e.g. a big
@@ -854,6 +871,7 @@ var CLOUD={
   alignSeries:alignSeries,moveRows:moveRows,maps:MAPS,docKey:docKey,rowsFor:rowsFor,
   readErr:readErr,pollMs:function(){return POLL_MS;},reconcile:reconcileByCode,
   mergeDupCodes:mergeDupCodes,dedupeByKey:dedupeByKey,repointRefs:repointRefs,
+  pushDeleted:pushDeleted,
   isFresh:isFresh,dropSeeded:dropSeeded,adoptCloud:adoptCloud,
   userBusy:userBusy,refreshScreen:refreshScreen,pullTable:pullTable,
   countRemote:countRemote,healthCheck:healthCheck,refetchAll:refetchAll,

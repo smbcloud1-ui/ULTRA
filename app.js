@@ -394,8 +394,11 @@ function delKat(id){
   var label=UP(k.cat)+(k.sub?' / '+UP(k.sub):'');
   if(!n){
     ask('Delete '+label+'?',function(){
+      var k2=k;
       db.cats=db.cats.filter(function(x){return x.id!==id;});save();renderKat();renderInv();
       say(label+' deleted.','ok');
+      if(window.CLOUD&&CLOUD.on&&CLOUD.on())
+        CLOUD.pushDeleted('cats',[k2]).catch(function(){});
     },{yes:'Delete',danger:true});
     return;
   }
@@ -433,6 +436,8 @@ function katMoveBox(k,n,label){
     box.hidden=true;box.innerHTML='';
     say(moved+' item(s) moved to '+(nc?nc+(ns?' / '+ns:''):'no category')+
       ', and '+label+' deleted.','ok');
+    if(window.CLOUD&&CLOUD.on&&CLOUD.on())
+      CLOUD.pushDeleted('cats',[k]).catch(function(){});
   };
 }
 function fillSel(sel,list,allLabel,keep){
@@ -1483,7 +1488,23 @@ function openItemModal(code){
   $('#m_type').value=/^LAB/.test(UP(code||''))?'SERVICE':'STOCK';
   $('#modal').hidden=false;$('#m_code').focus();typeToggle();
 }
-$('#m_cancel').onclick=function(){$('#modal').hidden=true;modalTarget=null;editItemId=null;};
+/* a stray Escape, or a click just outside the box while moving between fields,
+   used to throw away everything typed into a brand-new item with no warning -
+   that is what "getting bombed out to the table" while filling it in was. */
+function itemModalDirty(){
+  if(editItemId)return false;   /* editing an existing item: nothing to lose by re-opening it */
+  return !!($('#m_code').value.trim()||$('#m_desc').value.trim()||
+            num($('#m_cost').value)||num($('#m_sell').value));
+}
+function closeItemModal(){$('#modal').hidden=true;modalTarget=null;editItemId=null;}
+$('#m_cancel').onclick=function(){
+  if(itemModalDirty()){
+    ask('Discard this item? What you have typed in has not been saved.',closeItemModal,
+      {yes:'Discard',danger:true});
+    return;
+  }
+  closeItemModal();
+};
 function typeToggle(){
   var svc=UP($('#m_type').value)==='SERVICE';
   $('#m_qty').disabled=svc;$('#m_min').disabled=svc;
@@ -1498,7 +1519,7 @@ $('#m_type').addEventListener('change',typeToggle);
 function applyMarkup(){
   if(!$('#m_markup'))return;
   var cost=num($('#m_cost').value);
-  if(UP($('#m_markup').value)==='Y') $('#m_sell').value=plainng(cost*(1+num(C().markup)/100));
+  if(UP($('#m_markup').value)==='Y') $('#m_sell').value=plainng(cost*(1+num(db.cfg.markup)/100));
   else $('#m_sell').value=plainng(cost);
 }
 if($('#m_cost')) $('#m_cost').addEventListener('input',applyMarkup);
@@ -1623,6 +1644,8 @@ function deleteCust(id){
     db.customers=db.customers.filter(function(x){return x.id!==id;});
     if(cur&&cur.cust===id) cur.cust=(db.customers[0]||{}).id;
     save();draw();renderCus();
+    if(window.CLOUD&&CLOUD.on&&CLOUD.on())
+      CLOUD.pushDeleted('customers',[c]).catch(function(){});
   },{yes:'Delete',danger:true});
 }
 
@@ -2409,6 +2432,8 @@ function deleteItem(id){
   ask(msg,function(){
     db.items=db.items.filter(function(x){return x.id!==id;});
     save();renderInv();draw();
+    if(window.CLOUD&&CLOUD.on&&CLOUD.on())
+      CLOUD.pushDeleted('items',[it]).catch(function(){});
   },{yes:'Delete',danger:true});
 }
 $('#inv_find').addEventListener('input',function(){saveInvFilters();renderInv();});
@@ -3619,10 +3644,13 @@ function runImport(doQty,over){
     var infile={};
     for(i=0;i<u2.length;i++)infile[u2[i].code]=1;
     var before=db.items.length;
+    var removed=db.items.filter(function(it){return !(infile[UP(it.code)]||keep[it.id]);});
     db.items=db.items.filter(function(it){
       return infile[UP(it.code)]||keep[it.id];
     });
     dropped=before-db.items.length;
+    if(removed.length&&window.CLOUD&&CLOUD.on&&CLOUD.on())
+      CLOUD.pushDeleted('items',removed).catch(function(){});
   }
   for(i=0;i<a2.length;i++){var r=a2[i];
     db.items.push({id:uid(),code:r.code,desc:r.desc,cat:r.cat,sub:r.sub,
@@ -3867,15 +3895,27 @@ $$('#settabs .stab').forEach(function(b){
    Deleting the .json file on disk does nothing on its own, because the working copy of
    the books lives in this browser's own storage. These buttons empty that copy. */
 function wipeDocs(){
+  var oldInv=db.invoices.slice(),oldJobs=db.jobs.slice(),oldRec=db.receipts.slice();
   db.invoices=[];db.jobs=[];db.receipts=[];db.locks={};
   db.cfg.nextno=1;db.cfg.cnext=1;db.cfg.qnext=1;db.cfg.jnext=1;
   idx=-1;cur=blank();resetDraft();
   save();
   draw();renderInv();renderCus();renderRep();renderJobs();fillSettings();
   say('All documents cleared. Numbering starts again at 1.','ok');
+  /* tell the cloud too, or the next sync brings every one of these straight
+     back. Best-effort: local wipe already happened and does not wait on this. */
+  if(window.CLOUD&&CLOUD.on&&CLOUD.on()){
+    Promise.all([
+      CLOUD.pushDeleted('invoices',oldInv.filter(function(v){return v.no!=null;})),
+      CLOUD.pushDeleted('jobs',oldJobs),
+      CLOUD.pushDeleted('receipts',oldRec)
+    ]).catch(function(){say('Cleared locally, but the cloud copy could not be reached - it may come back on the next sync. Try again once you are online.','err');});
+  }
 }
 function wipeAll(){
   var users=db.users,cfg=db.cfg;
+  var oldInv=db.invoices.slice(),oldJobs=db.jobs.slice(),oldRec=db.receipts.slice(),
+      oldItems=db.items.slice(),oldCust=db.customers.slice(),oldCats=db.cats.slice();
   db.invoices=[];db.jobs=[];db.receipts=[];db.locks={};
   db.items=[];db.customers=[];db.cats=[];
   cfg.nextno=1;cfg.cnext=1;cfg.qnext=1;cfg.jnext=1;
@@ -3886,6 +3926,17 @@ function wipeAll(){
   save();
   draw();renderInv();renderCus();renderKat();renderRep();renderJobs();fillSettings();
   say('Every table is empty. Your users and settings were kept.','ok');
+  /* same as above - tell the cloud these are gone, not just cleared here */
+  if(window.CLOUD&&CLOUD.on&&CLOUD.on()){
+    Promise.all([
+      CLOUD.pushDeleted('invoices',oldInv.filter(function(v){return v.no!=null;})),
+      CLOUD.pushDeleted('jobs',oldJobs),
+      CLOUD.pushDeleted('receipts',oldRec),
+      CLOUD.pushDeleted('items',oldItems),
+      CLOUD.pushDeleted('customers',oldCust),
+      CLOUD.pushDeleted('cats',oldCats)
+    ]).catch(function(){say('Cleared locally, but the cloud copy could not be reached - it may come back on the next sync. Try again once you are online.','err');});
+  }
 }
 if($('#s_wipe_docs')) $('#s_wipe_docs').onclick=function(){
   if(!can('set')){say('You do not have rights to do that.','err');return;}
