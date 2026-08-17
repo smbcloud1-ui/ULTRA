@@ -7,7 +7,7 @@
    are handled by the app as before.
 
    How updating works, which is the part that must never go wrong:
-     - The app's files are asked for with a version on the end (app.js?v=20).
+     - The app's files are asked for with a version on the end (app.js?v=21).
        A new version is therefore a different address, which is never in this
        store, so it is always fetched fresh. A till can never run half of one
        version and half of another.
@@ -18,14 +18,14 @@
      - Anything that is not part of the app - above all the calls to Supabase -
        is left completely alone. Books are never served from here.               */
 
-var VERSION='v20';
+var VERSION='v21';
 var CACHE='galaxy-'+VERSION;
 var SHELL=[
   './',
   './index.html',
-  './app.js?v=20',
-  './cloud.js?v=20',
-  './styles.css?v=20',
+  './app.js?v=21',
+  './cloud.js?v=21',
+  './styles.css?v=21',
   './viewer.html',
   './manifest.json'
 ];

@@ -1511,6 +1511,12 @@ function typeToggle(){
   if(svc){$('#m_qty').value='0.00';$('#m_min').value='0.00';}
   $('#m_msg').textContent=svc?'Labour and service lines are never counted, so they can be sold any number of times.':'';
 }
+/* click into any number field and it's ready to overwrite - no need to drag-select
+   first, which is what was overshooting field edges and closing dialogs above. */
+document.addEventListener('focus',function(ev){
+  var t=ev.target;
+  if(t&&t.tagName==='INPUT'&&t.type==='number')t.select();
+},true);
 $('#m_type').addEventListener('change',typeToggle);
 /* Sell price defaults to (and tracks) Cost price; if Markup is set to Y it
    tracks Cost plus the Default markup % from Settings > Tax & Pricing instead.
@@ -4540,11 +4546,22 @@ function closeTopModal(){
   }
   return false;
 }
-/* clicking the dark surround closes any dialog */
+/* clicking the dark surround closes any dialog - but only a click that both
+   STARTS and ENDS on the backdrop counts. Selecting text by dragging (e.g.
+   dragging across a number field to highlight it before typing over it) can
+   overshoot the field's edge before you let go; if only the release point
+   were checked, that overshoot looked exactly like "clicked outside" and
+   silently closed the dialog mid-edit. */
 MODALS.forEach(function(m){
   var box=$(m[0]);
   if(box&&!box._bd){box._bd=1;
-    box.addEventListener('click',function(ev){if(ev.target===box)closeTopModal();});}
+    var downOnBackdrop=false;
+    box.addEventListener('mousedown',function(ev){downOnBackdrop=(ev.target===box);});
+    box.addEventListener('click',function(ev){
+      if(downOnBackdrop&&ev.target===box)closeTopModal();
+      downOnBackdrop=false;
+    });
+  }
 });
 function onShortcut(ev){
   if(!ME||!$('#gate').classList.contains('off'))return;
